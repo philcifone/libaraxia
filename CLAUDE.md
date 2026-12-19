@@ -2,6 +2,7 @@
 
 Guidance for Claude Code in this repository. Kept short on purpose: it is loaded into every session.
 
+- **Where things stand** is [STATUS.md](STATUS.md): live, on a branch, waiting on Phil, next up. Update it at the end of every block of work, kept short.
 - **Open work** lives in [ROADMAP.md](ROADMAP.md), numbered phases worked in order. Check it before a task; tick items when done.
 - **Finished phases** are in [docs/ROADMAP-ARCHIVE.md](docs/ROADMAP-ARCHIVE.md) under their original numbers, which code comments cite ("ROADMAP 7.2b"). Grep it, don't read it whole.
 - **Vocabulary** for Phil to learn from is [VOCAB.md](VOCAB.md): proper terms for features, code and infrastructure, plus the everyday words they replace. Add terms as work brings them up.
@@ -28,6 +29,8 @@ pytest                                    # about a second; CI runs it on every 
 **Showcase site** (`site/`, Astro, for libaraxia.com): builds from `static/` (an allowlist in `site/src/lib/repo.mjs`), `docs/guide/` and `CHANGELOG.md`, so a change to a user-visible feature, setup or access rule updates its guide page (and a dated `CHANGELOG.md` line) in the same commit. Its dev server: `cd site && npx astro dev --background`, http://192.168.1.239:4327. A `site/`-only push doesn't restart prod. Spec: docs/SHOWCASE-SPEC.md.
 
 **One dev server** (docs/HTTPS-SETUP.md): use it, never start another or copy the DB again. It serves the main checkout (no worktrees for UI work), trusted HTTPS via mkcert. Claude's screenshots log in as `claude` / `claude-dev`, never as Phil, so his appearance settings stay his. After adding a migration, restart the service.
+
+**The vault sync** (docs/vault-sync.md): STATUS, README, CLAUDE, ROADMAP, VOCAB, CHANGELOG, `docs/` and `site/README.md` sync two-way with Phil's Obsidian vault every minute (Unison, a systemd user timer). His edits land here as uncommitted changes: before committing, check `git status` for doc changes you didn't make and commit those on their own (`docs: Phil's edits from the vault`). At the start of doc work, `systemctl --user is-failed docs-sync.service` printing `failed` means a file changed on both sides and isn't syncing (which: `~/.local/state/docs-sync/problems`); tell Phil, or merge the two copies if he asks. Switching branches changes these files, and the vault follows the checkout.
 
 ## Data model gotchas
 
