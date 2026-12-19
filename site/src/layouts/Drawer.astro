@@ -1,0 +1,33 @@
+---
+// A drawer's page (Story, Docs, Notes): the catalog heading, the cabinet
+// with this page's drawer pulled out, and the page's
+// text in a card. A bare page (the Docs index, the changelog) lays out its
+// own cards instead.
+import Base from './Base.astro';
+import CatalogHeading from '../components/CatalogHeading.astro';
+import Cabinet from '../components/Cabinet.astro';
+import { items } from '../data/items';
+import { model } from '../lib/items';
+
+interface Props {
+    open: 'story' | 'docs' | 'notes';
+    title: string;
+    description?: string;
+    bare?: boolean;
+}
+const { open, title, description, bare = false } = Astro.props;
+const books = (await Promise.all(items.map(model))).filter(m => m.shape === 'book');
+---
+<Base title={title} description={description}>
+    <CatalogHeading models={books} />
+    <Cabinet open={open} />
+    <div class="page-frame">
+        {bare ? <slot /> : (
+            <article class="bg-secondary rounded-xl p-6 md:p-10 card">
+                <div class="prose-page">
+                    <slot />
+                </div>
+            </article>
+        )}
+    </div>
+</Base>

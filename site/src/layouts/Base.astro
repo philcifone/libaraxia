@@ -1,0 +1,80 @@
+---
+// Every page: the app's <html> attributes, starting in the Shelf style (the
+// stylesheet is the app's own, synced into public/static), and the top bar
+// with the site title and the sliders button, which opens the appearance
+// box (style, accent, font, mode) under it (Appearance.astro).
+// Scripts load from public/ as they are (is:inline): Astro doesn't bundle
+// them, so they stay the app's files.
+import { items, collections } from '../data/items';
+import Appearance from '../components/Appearance.astro';
+
+interface Props {
+    title?: string;
+    description?: string;
+    noindex?: boolean;      // pages only a script or a lost visitor sees
+}
+const { title, description = 'Libaraxia: a self-hosted library catalog for your books, movies and music.', noindex = false } = Astro.props;
+const pageTitle = title ? `${title} - Libaraxia` : 'Libaraxia';
+// The social card a shared link shows (scripts/social-card.mjs makes it).
+// Absolute, so it needs the site's address: `site` in astro.config.mjs.
+const card = Astro.site ? new URL('/social-card.png', Astro.site).href : '/social-card.png';
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+---
+<!doctype html>
+<html lang="en" data-style="shelf" data-mode="system" data-accent="green" data-font="theme" data-heading="theme" data-palette="theme">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{pageTitle}</title>
+    <meta name="description" content={description}>
+    {noindex && <meta name="robots" content="noindex">}
+    {canonical && <link rel="canonical" href={canonical}>}
+    <!-- What a shared link shows (Open Graph; X and Mastodon read it too) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Libaraxia">
+    <meta property="og:title" content={pageTitle}>
+    <meta property="og:description" content={description}>
+    {canonical && <meta property="og:url" content={canonical}>}
+    <meta property="og:image" content={card}>
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Libaraxia: a bookcase of books, VHS tapes and records under the Library Catalog heading">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/static/icons/favicon.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#3e2a1b">
+    <link rel="stylesheet" href="/static/css/output.css">
+    <link rel="stylesheet" href="/site.css">
+    <!-- What Cyberpunk's boot screen reads out, before its script (the app's boot_stats) -->
+    <meta name="boot-stats" data-user="guest" data-items={items.length} data-lists={collections.length} data-friends="0">
+    <!-- Before the first paint, as the app's head scripts: this tab's
+         appearance, then the app's common.js and Cyberpunk's boot screen -->
+    <script is:inline src="/appearance.js"></script>
+    <script is:inline src="/static/common.js"></script>
+    <script is:inline src="/static/cyberpunk.js"></script>
+</head>
+<body class="bg-primary text-content-primary">
+    <div class="topbar fixed top-0 left-0 w-full h-16 bg-secondary z-50 px-4 flex items-center border-b border-card">
+        <p>
+            <a href="/" class="site-title text-2xl font-display text-content-primary font-semibold tracking-wide">
+                L I B A R A X I A
+            </a>
+        </p>
+        <!-- The app's toggle for its cycler row (Lucide sliders-horizontal) -->
+        <button type="button" class="topbar-icon ml-auto" data-click="toggleAppearance"
+                aria-controls="appearance-drawer" aria-expanded="false"
+                title="Appearance" aria-label="Show the appearance buttons">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/>
+                <path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>
+            </svg>
+        </button>
+    </div>
+    <!-- Each part of a page brings its own .page-frame (the width and the
+         gutters), as in the app -->
+    <main class="pt-20 pb-16">
+        <Appearance />
+        <slot />
+    </main>
+    <script is:inline src="/site.js"></script>
+</body>
+</html>

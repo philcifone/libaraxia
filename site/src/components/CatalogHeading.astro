@@ -1,0 +1,46 @@
+---
+// The heading over every page but a book's: the app's page heading (a small
+// bookcase in the Shelf style), titled Library Catalog. The app's house
+// icon beside the title (its Mine / Household switch) is left out: here it
+// could only go home, which the top bar's name already does (Phil,
+// 2026-12-03). With `books`, they stand on its ledge with their spines out,
+// half each side of the title, as on the app's Shelves heading
+// (_icons.html page_heading). Decoration only.
+import Item3dBox from './Item3dBox.astro';
+import type { Model } from '../lib/items';
+
+interface Props {
+    models?: Model[];
+    title?: string;
+}
+const { models = [], title = 'Library Catalog' } = Astro.props;
+const half = Math.ceil(models.length / 2);
+const sides = [['left', models.slice(0, half)], ['right', models.slice(half)]] as const;
+---
+<div class="page-frame">
+    <div class="page-heading bg-secondary rounded-xl card px-4 py-3 mb-4 relative">
+        {sides.map(([side, group]) => group.length > 0 && (
+            <div class={`heading-books heading-books-${side}`} aria-hidden="true">
+                {group.map(model => (
+                    <span class="heading-book" style={`--a: ${model.aspect}; --dr: ${model.depth};`}>
+                        <Item3dBox model={model} />
+                    </span>
+                ))}
+            </div>
+        ))}
+        <h1 class="flex items-center justify-center gap-3 min-h-10 text-2xl font-display text-content-primary text-center">
+            <span class="heading-icon text-accent shrink-0" aria-hidden="true">
+                <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path class="house-outline" stroke-width="1.75" d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                    <g stroke-width="1.5">
+                        <path d="M7.5 9.5v9"/>
+                        <path d="M10.5 11v7.5"/>
+                        <path d="M13.5 11v7.5"/>
+                        <path d="m15.5 11 2.25 7.5"/>
+                    </g>
+                </svg>
+            </span>
+            <span class="page-title min-w-0">{title}</span>
+        </h1>
+    </div>
+</div>

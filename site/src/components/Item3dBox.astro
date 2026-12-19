@@ -1,0 +1,32 @@
+---
+// An item's 3D box: six faces in CSS 3D, as the app's _item3d.html draws it.
+// The proportions ride on the box as --a (width / height) and --dr (depth /
+// height); the CSS that places it sets the height. Faces with no photo are
+// drawn plain by the CSS for the shape: a book's pages, a record sleeve's
+// card edges, a tape's open bottom; --edge is the card's colour.
+import type { Model } from '../lib/items';
+
+interface Props {
+    model: Model;
+    class?: string;
+}
+const { model, class: extra = '' } = Astro.props;
+const { faces } = model;
+---
+<div class={`item3d-box item3d-${model.shape} ${extra}`} data-item3d-box
+     style={`--a: ${model.aspect}; --dr: ${model.depth}; --edge: ${model.edge};`}>
+    <div class="item3d-face item3d-front">
+        <img src={faces.front} alt="" data-item3d-cover draggable="false">
+    </div>
+    <div class="item3d-face item3d-back">
+        <img src={faces.back} alt="" draggable="false">
+    </div>
+    <div class="item3d-face item3d-spine">
+        {faces.spine && <img src={faces.spine} alt="" draggable="false">}
+    </div>
+    <div class="item3d-face item3d-side">
+        {faces.side && <img src={faces.side} alt="" draggable="false">}
+    </div>
+    <div class="item3d-face item3d-top"></div>
+    <div class="item3d-face item3d-bottom"></div>
+</div>

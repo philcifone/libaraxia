@@ -1,0 +1,184 @@
+---
+// A sample item's page (/books/<slug>/, /movies/<slug>/, /music/<slug>/):
+// the app's item page (book_detail.html) for a book, a movie or an album.
+// Its heading (the cover, which opens it in 3D), the facts (the catalog
+// card in the Shelf style, the facts badge in the others), About, and the
+// library card with its status, collections, history and review. The chips
+// press but nothing saves; there's no editing, lending or tags.
+import Base from '../../layouts/Base.astro';
+import CoverBox from '../../components/CoverBox.astro';
+import Item3dBox from '../../components/Item3dBox.astro';
+import { items, collections, reader, type Item } from '../../data/items';
+import { LABELS, SECTIONS, STATUSES, catalogEntry, formatName, model, stampDate, turns } from '../../lib/items';
+
+export function getStaticPaths() {
+    return items.map(item => ({ params: { section: SECTIONS[item.media], slug: item.slug }, props: { item } }));
+}
+
+const { item } = Astro.props as { item: Item };
+const m = LABELS[item.media];
+const box = await model(item);
+const card = catalogEntry(item);
+const statuses: [string, string][] = [['untracked', m.none], ...STATUSES[item.media]];
+const length = item.pages ? `${item.pages} pages` : item.minutes ? `${item.minutes} min` : null;
+const facts = [
+    ['Format', formatName(item)], [m.publisher, item.publisher], [m.year, String(item.year)],
+    ...(length ? [[m.length, length]] : []), ['Genre', item.genre],
+];
+const pencil = 'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z';
+---
+<Base title={item.title} description={`${item.title}, ${m.by} ${item.creator}: a sample in the Libaraxia showcase.`}>
+<div class="page-frame pb-10">
+    <nav aria-label="Breadcrumb" class="crumbs mb-6">
+        <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <li><a href="/" class="crumb-link">Library</a></li>
+            <li aria-hidden="true" class="crumb-sep">/</li>
+            <li aria-current="page" class="crumb-here">{item.title}</li>
+        </ol>
+    </nav>
+
+    <!-- Item heading: the cover beside the title and creator (_item_heading.html) -->
+    <div class="page-heading bg-secondary rounded-xl card px-4 py-3 mb-4 item-heading heading-lit">
+        <header class="item-heading-grid">
+            <div class="item-heading-cover">
+                <div class="cover-stand w-full">
+                    <button type="button" class="cover-zoom-open" data-click="openCover" aria-label="Turn it in 3D">
+                        <CoverBox item={item} src={box.faces.front!} alt={`${item.title} Cover`} class="detail-cover w-full rounded-lg shadow-lg" />
+                    </button>
+                </div>
+            </div>
+            <div class="min-w-0">
+                <h1 class="detail-title text-4xl font-display text-content-primary mb-2" data-fit-title>
+                    <span data-fit-title-text>{item.title}</span>
+                    {item.subtitle && <span class="block text-lg sm:text-xl text-content-secondary mt-2">{item.subtitle}</span>}
+                </h1>
+                <p class="text-base sm:text-xl text-content-secondary italic" data-byline>{m.by} {item.creator}</p>
+            </div>
+        </header>
+    </div>
+
+    <!-- The facts (badge in most styles, catalog card in Shelf) and About -->
+    <div class="bg-secondary rounded-xl p-4 md:p-8 mb-8 card">
+        <div class="grid grid-cols-1 gap-6 md:gap-8">
+            <div class="item-facts p-3 md:p-4 bg-primary rounded-lg">
+                <div class="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3 md:gap-6">
+                    {facts.map(([label, value]) => (
+                        <div class="space-y-1">
+                            <span class="label text-sm pb-1">{label}</span>
+                            <p class="text-sm md:text-base text-content-primary font-medium break-words">{value}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            <div class="catalog-card entry-card self-center md:self-start" data-catalog-card>
+                <div class="entry-grid">
+                    <p class="entry-call"><span class="sr-only">Call number: </span>{card.callNumber.map((line, i) => <>{i > 0 && <br />}{line}</>)}</p>
+                    <div class="entry-body">
+                        {card.heading && <p class="entry-heading">{card.heading}</p>}
+                        <p class={card.heading ? 'entry-para' : 'entry-para entry-hanging'}>{card.title}</p>
+                        <p class="entry-para">{card.physical}</p>
+                        <p class="entry-tracings">{card.tracings}</p>
+                    </div>
+                </div>
+                <p class="entry-accession"><span class="sr-only">Accession number </span>{card.accession}</p>
+            </div>
+            <div class="space-y-6">
+                <div class="bg-primary rounded-lg p-4">
+                    <h2 class="text-xl font-display text-content-primary mb-4">{m.about}</h2>
+                    <div class="read-more-text measure text-content-secondary" id="description">{item.about}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- The library card: a card in its pocket (the app's "Reading Info") -->
+    <section id="your-info" class="library-card book-card scroll-mt-20 bg-secondary rounded-xl p-4 md:p-8 mb-8 card" aria-labelledby="your-info-heading">
+        <div class="page-furniture" aria-hidden="true">
+            <span class="running-head">Libaraxia</span>
+        </div>
+        <h2 id="your-info-heading" class="text-2xl font-display text-content-primary mb-6">{m.info}</h2>
+        <div class="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div class="space-y-6 min-w-0">
+                <!-- A form, as in the app: the Shelf CSS files the card's
+                     other blocks into the pocket (its buttons submit nothing) -->
+                <form data-item-status>
+                    <p id="status-label" class="label text-sm pb-1 mb-3">{m.status}</p>
+                    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="status-label">
+                        {statuses.map(([value, label]) => (
+                            <button type="button" class="chip" data-click="pickStatus" value={value} aria-pressed={String(item.status === value)}>{label}</button>
+                        ))}
+                    </div>
+                </form>
+                <div data-item-collections>
+                    <p id="collections-label" class="label text-sm pb-1 mb-3">Collections</p>
+                    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="collections-label">
+                        {collections.map(name => (
+                            <button type="button" class="chip" data-click="toggleChip" aria-pressed={String(Boolean(item.collections?.includes(name)))}>{name}</button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Review and history: tabs, which the Shelf style lays out as
+                 the card's ledger and a lined page under it -->
+            <div data-tabs class="min-w-0">
+                <div role="tablist" aria-label={m.info} class="flex items-stretch bg-primary rounded-lg overflow-hidden border border-rule" hidden>
+                    <button type="button" role="tab" id="tab-item-review" aria-controls="item-review" aria-selected="false" class="tab">Review</button>
+                    <button type="button" role="tab" id="tab-item-history" aria-controls="item-history" aria-selected="false" class="tab">History</button>
+                </div>
+                <div role="tabpanel" id="item-review" aria-labelledby="tab-item-review" class="pt-5">
+                    {item.rating ? (
+                        <p class="text-xl whitespace-nowrap">
+                            <span class="text-yellow-400" aria-hidden="true">{'★'.repeat(item.rating)}</span><span class="text-content-tertiary" aria-hidden="true">{'☆'.repeat(5 - item.rating)}</span>
+                            <span class="sr-only">Rated {item.rating} of 5</span>
+                        </p>
+                    ) : null}
+                    {item.review ? (
+                        <div class="mt-3">
+                            <p id="your-review" class="read-more-text measure text-content-primary leading-relaxed whitespace-pre-wrap">{item.review}</p>
+                        </div>
+                    ) : !item.rating && (
+                        <p class="text-content-secondary italic">No review yet. <span class="review-pencil" aria-hidden="true"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={pencil}/><path d="m15 5 4 4"/></svg></span></p>
+                    )}
+                </div>
+                <div role="tabpanel" id="item-history" aria-labelledby="tab-item-history" class="pt-5">
+                    <div class="history-head flex items-center justify-between gap-4 mb-3">
+                        <h3 class="label text-sm pb-1">{m.history}</h3>
+                    </div>
+                    {item.sessions.length === 0 && (
+                        <p class="history-empty text-content-secondary text-sm italic">{m.noSessions}</p>
+                    )}
+                    <h3 class="sr-only ledger-heading">{m.history}</h3>
+                    <ol class="ledger">
+                        {item.sessions.flatMap(session => [
+                            session.out && (
+                                <li><span class="ledger-date">{stampDate(session.out)}</span>
+                                    <span class="borrower">{reader}</span> <span class="ledger-what">checked out</span></li>
+                            ),
+                            session.in && (
+                                <li><span class="ledger-date">{stampDate(session.in)}</span>
+                                    <span class="borrower">{reader}</span> <span class="ledger-what">checked in</span></li>
+                            ),
+                        ])}
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- The item in 3D (_item3d.html in book_detail.html's dialog), turned
+         by site.js: drag, the arrow keys, or the buttons -->
+    <dialog id="item-3d" class="item3d" aria-label={`${item.title}, in 3D`}>
+        <div class="item3d-stage" data-item3d-stage role="img" aria-label={`${item.title}: drag, or use the arrow keys, to turn it`}>
+            <Item3dBox model={box} />
+        </div>
+        <div class="item3d-floor" aria-hidden="true"></div>
+        <div class="item3d-controls">
+            {turns(box).map(([angle, label]) => (
+                <button type="button" data-click="item3dTurn" data-angle={angle}>{label}</button>
+            ))}
+        </div>
+        <form method="dialog" class="item3d-close"><button type="submit" aria-label="Close">&times;</button></form>
+    </dialog>
+</div>
+</Base>

@@ -1,0 +1,41 @@
+---
+// The home page: the Library Catalog heading with the sample books on its
+// ledge, the catalog cabinet (its drawers, Story, Docs and Notes, and its
+// with its foot), and the bookcase of books, movies and albums, mixed.
+// Each item opens its own page, the app's item page for a sample copy.
+import Base from '../layouts/Base.astro';
+import CatalogHeading from '../components/CatalogHeading.astro';
+import Cabinet from '../components/Cabinet.astro';
+import CoverBox from '../components/CoverBox.astro';
+import { items } from '../data/items';
+import { model, urlOf } from '../lib/items';
+
+const models = await Promise.all(items.map(model));
+// The heading's ledge holds the books, spines out, as the app's Shelves heading
+const books = models.filter(m => m.shape === 'book');
+---
+<Base>
+    <CatalogHeading models={books} />
+    <Cabinet />
+
+    <!-- The bookcase: the app's grid
+         (_book_grid.html), which the Shelf style draws as shelves -->
+    <div class="page-frame pb-32">
+        <div id="book-container" data-media="book" data-view="grid" class="shelf-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            {items.map((item, i) => (
+                <div class="book-item group" data-format={item.format ?? ''}>
+                    <a href={urlOf(item)} class="book-link block bg-secondary-bg rounded-lg overflow-hidden card-link">
+                        <div class="book-cover relative w-full h-64 overflow-hidden bg-primary">
+                            <CoverBox item={item} src={models[i].faces.front!} alt={item.title}
+                                      class="book-cover-img object-contain w-full h-full group-hover:opacity-90 transition-opacity duration-200" />
+                        </div>
+                        <div class="book-info p-3 sm:p-4">
+                            <h3 class="book-title text-base leading-snug font-semibold line-clamp-2 min-h-[2.75em] mb-2 text-white">{item.title}</h3>
+                            <p class="book-author text-content-secondary text-xs sm:text-sm italic truncate">{item.media === 'video' ? 'directed by' : 'by'} {item.creator}</p>
+                        </div>
+                    </a>
+                </div>
+            ))}
+        </div>
+    </div>
+</Base>

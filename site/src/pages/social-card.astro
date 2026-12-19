@@ -1,0 +1,36 @@
+---
+// The social card: what a shared link shows (1200 x 630). Not a page for
+// people: scripts/social-card.mjs opens it in Shelf, light mode, and saves
+// the shot as public/social-card.png. The heading says Libaraxia, and the
+// bookcase holds a row of the samples, mixed.
+import Base from '../layouts/Base.astro';
+import CatalogHeading from '../components/CatalogHeading.astro';
+import CoverBox from '../components/CoverBox.astro';
+import { items } from '../data/items';
+import { model } from '../lib/items';
+
+const models = await Promise.all(items.map(model));
+const books = models.filter(m => m.shape === 'book');
+// One shelf: a book, a tape, a book, a record, a book, the CD
+const row = ['infinite-jest', 'hackers', 'the-overstory', 'thick-as-a-brick', 'the-stand', 'hoist']
+    .map(slug => items.findIndex(item => item.slug === slug));
+---
+<Base title="Social card" noindex>
+    <div class="social-card">
+        <CatalogHeading models={books} title="Libaraxia" />
+        <p class="social-tagline font-display">A self-hosted library catalog for your books, movies and music</p>
+        <div class="page-frame">
+            <div id="book-container" data-media="book" data-view="grid" class="shelf-grid grid gap-6" style="grid-template-columns: repeat(6, minmax(0, 1fr));">
+                {row.map(i => (
+                    <div class="book-item group" data-format={items[i].format ?? ''}>
+                        <div class="book-link block bg-secondary-bg rounded-lg overflow-hidden card-link">
+                            <div class="book-cover relative w-full h-64 overflow-hidden bg-primary">
+                                <CoverBox item={items[i]} src={models[i].faces.front!} alt="" class="book-cover-img object-contain w-full h-full" />
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    </div>
+</Base>

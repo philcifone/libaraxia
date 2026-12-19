@@ -1,0 +1,30 @@
+---
+// Docs: the card catalog. A catalog card per guide page, in order, and the
+// changelog's last; each card opens its page. The guide is the app's own
+// (docs/guide/ in its repo, synced): see src/lib/docs.ts.
+import Drawer from '../../layouts/Drawer.astro';
+import DocCard from '../../components/DocCard.astro';
+import { CHANGELOG, changelog, guide } from '../../lib/docs';
+
+const pages = await guide();
+const log = changelog();
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+---
+<Drawer open="docs" title="Docs" bare
+        description="Libaraxia's docs: what it is, how to run your own, how to use it, and what changed.">
+    <section aria-labelledby="docs-heading">
+        <h1 id="docs-heading" class="sr-only">Docs</h1>
+        <div class="doc-catalog">
+            {pages.map(({ card }) => (
+                <DocCard href={card.href} head={card.head} title={card.title} subtitle={card.subtitle} call={card.call}
+                         sections={card.sections.map(s => ({ text: s.text, href: `${card.href}#${s.slug}` }))}
+                         physical={`${plural(card.sections.length, 'section')} · about ${card.minutes} min. read`}
+                         accession={card.accession} />
+            ))}
+            <DocCard href={CHANGELOG.href} head={CHANGELOG.head} title={CHANGELOG.title} subtitle={CHANGELOG.subtitle} call={CHANGELOG.call}
+                     sections={log.years.map(y => ({ text: y.year, href: `${CHANGELOG.href}#year-${y.year}` }))}
+                     physical={`${plural(log.count, 'entry').replace('entrys', 'entries')} · ${log.years.at(-1)?.year}-${log.years[0]?.year}`}
+                     accession={String(pages.length + 1).padStart(6, '0')} />
+        </div>
+    </section>
+</Drawer>

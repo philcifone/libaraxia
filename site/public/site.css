@@ -1,0 +1,278 @@
+/* The showcase's own styles, on top of the app's output.css (synced, never
+   edited here). Only what the app has no class for: the top bar's
+   light/dark switch and the long-form text of Story, Docs and Notes. Every
+   colour and font is one of the app's variables, so light and dark follow. */
+
+/* The appearance box (Appearance.astro): a drawer under the top bar that
+   the sliders button opens. Closed, it takes no room; opening it eases the
+   page down by the box's height (grid rows 0fr -> 1fr animate to the
+   content's height). Animated only on a click (.appearance-animate), so a
+   box left open is simply there on the next page. */
+.appearance-drawer { display: grid; grid-template-rows: 0fr; }
+.appearance-drawer-inner { overflow: hidden; min-height: 0; }
+:root[data-appearance-open] .appearance-drawer { grid-template-rows: 1fr; }
+:root.appearance-animate .appearance-drawer { transition: grid-template-rows .28s ease; }
+@media (prefers-reduced-motion: reduce) {
+    :root.appearance-animate .appearance-drawer { transition: none; }
+}
+/* The box itself: as wide as its four buttons, centred, a gap under it.
+   In Shelf it's a little cabinet (the app's .cabinet-top lid and
+   .cabinet-end foot); elsewhere a plain card. */
+.appearance-cabinet { width: fit-content; max-width: calc(100% - 2rem); margin: 0 auto 1rem; }
+:root[data-style="shelf"] .appearance-cabinet { padding-top: calc(var(--run) + 2px); }
+
+/* The top bar's sliders button: the title's colour, the accent while the
+   box is open (the app's .sidebar-icon.is-active) */
+.topbar-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 2.75rem; height: 2.75rem; border-radius: var(--r-lg);
+    color: rgb(var(--ink));
+}
+.topbar-icon:hover, .topbar-icon[aria-expanded="true"] { color: rgb(var(--accent-text)); }
+.topbar-icon:focus-visible { outline: 2px solid rgb(var(--accent-text)); outline-offset: 2px; }
+:root[data-style="shelf"] .topbar-icon { color: rgb(245 232 206); }
+:root[data-style="shelf"] .topbar-icon:hover { color: rgb(255 248 232); background: rgb(255 255 255 / .08); }
+:root[data-style="shelf"] .topbar-icon[aria-expanded="true"] { color: rgb(255 248 232); background: rgb(0 0 0 / .18); }
+
+/* The heading's house icon: only the line drawing, in the accent. Not the
+   app's .heading-toggle (a button, in a label holder in Shelf). */
+.heading-icon { display: inline-flex; }
+.heading-icon svg { display: block; }
+
+/* The cyclers: the app's sidebar cyclers, each an icon in a label holder
+   like the view bar's Grid | List. The sun shows in dark mode, the moon in
+   light (the app's .mode-icon-*). */
+#appearance-bar .cycler {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 2.75rem; height: 2.5rem; padding: 0;
+}
+#appearance-bar .cycler svg { display: block; }
+/* In Shelf, each is a label holder like the drawers' (the app's brass rim
+   and cream card variables), the icon typed in the card's ink */
+:root[data-style="shelf"] #appearance-bar .cycler {
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: var(--holder-card), var(--holder-rim);
+    box-shadow: var(--holder-shadow);
+    color: rgb(var(--card-ink));
+}
+:root[data-style="shelf"] #appearance-bar .cycler:hover { filter: brightness(.97); color: rgb(var(--acc-l, 121 116 14)); }
+:root[data-style="shelf"] #appearance-bar .cycler:focus-visible { outline: 2px solid rgb(var(--acc-l, 121 116 14)); outline-offset: 2px; }
+
+/* One shelf for books, movies and music (the app gives each its own). The
+   app's "records by size" is keyed to the Music shelf, so here it is for
+   the mixed one: a CD stands smaller beside an LP, as on a real shelf */
+:root[data-style="shelf"] #book-container.shelf-grid.grid .book-item[data-format="CD"] .cover-box > .book-cover-img {
+    max-height: calc(var(--cover-h) * .6);
+}
+
+/* Long-form text (Story, Docs, Notes): the app has no prose styles, so
+   these are built from its tokens, and follow every style and mode */
+.prose-page { max-width: 68ch; margin-inline: auto; color: rgb(var(--ink-2)); line-height: 1.7; }
+.prose-page > * + * { margin-top: 1em; }
+.prose-page :is(h1, h2, h3) { font-family: var(--font-display); color: rgb(var(--ink)); line-height: 1.25; scroll-margin-top: 5.5rem; }
+.prose-page h1 { font-size: 2rem; }
+.prose-page h1 + p { font-size: 1.125rem; color: rgb(var(--ink)); }
+.prose-page h2 { font-size: 1.5rem; margin-top: 2em; padding-bottom: .35em; border-bottom: 1px solid rgb(var(--rule)); }
+.prose-page h3 { font-size: 1.2rem; margin-top: 1.5em; }
+.prose-page a { color: rgb(var(--accent-text)); text-decoration: underline; text-underline-offset: 2px; }
+.prose-page a:hover { color: rgb(var(--accent-text-hover)); }
+.prose-page ul { list-style: disc; padding-left: 1.4em; }
+.prose-page ol { list-style: decimal; padding-left: 1.4em; }
+.prose-page li + li { margin-top: .3em; }
+.prose-page li > ul { margin-top: .3em; }
+.prose-page strong { color: rgb(var(--ink)); }
+.prose-page code { font-family: "Courier Prime", "Courier New", monospace; font-size: .92em; background: rgb(var(--paper)); padding: .1em .3em; border-radius: var(--r); overflow-wrap: anywhere; }
+.prose-page pre { font-family: "Courier Prime", "Courier New", monospace; font-size: .9rem; line-height: 1.55; background: rgb(var(--paper)); border: 1px solid rgb(var(--rule)); padding: 1em; border-radius: var(--r-lg); overflow-x: auto; }
+.prose-page pre code { background: none; padding: 0; overflow-wrap: normal; }
+.prose-page hr { border-color: rgb(var(--rule)); }
+/* Tables: ruled rows, the header as the app's labels; wide ones scroll on
+   their own rather than the page */
+.prose-page table { display: block; overflow-x: auto; border-collapse: collapse; font-size: .9375rem; line-height: 1.5; }
+.prose-page :is(th, td) { padding: .55em .8em; text-align: left; vertical-align: top; border-bottom: 1px solid rgb(var(--rule)); }
+.prose-page th { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--muted)); border-bottom-color: rgb(var(--rule-strong)); }
+.prose-page td:first-child { min-width: 9rem; }
+.prose-page td:first-child code { white-space: nowrap; }
+.prose-page blockquote { border-left: 3px solid rgb(var(--accent)); padding: .25em 0 .25em 1em; color: rgb(var(--ink-2)); }
+/* A checklist (- [ ] in the Markdown): the boxes, without bullets */
+.prose-page .contains-task-list { list-style: none; padding-left: .25em; }
+.prose-page .task-list-item input { margin-right: .5em; accent-color: rgb(var(--accent)); vertical-align: -.1em; }
+
+/* -- Docs: the card catalog (docs/index.astro, DocCard.astro) --
+   The app's main-entry catalog card in Shelf, an ordinary card elsewhere */
+.doc-catalog { display: grid; gap: 2rem 2.5rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .doc-catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.doc-catalog > .doc-card { width: 100%; max-width: 34rem; justify-self: center; }
+:root[data-style="shelf"] .doc-plain { display: none; }
+.doc-card-link .doc-plain { height: 100%; transition: border-color .15s; }
+.doc-card-link:hover .doc-plain { border-color: rgb(var(--accent)); }
+
+/* A card on the index opens its page from anywhere on it: the heading's
+   link is stretched over the card (::after), and the section links sit
+   above that, so each still goes to its own heading. No link in a link. */
+.doc-card-link :is(.doc-entry, .doc-plain) { position: relative; }
+.doc-head-link { color: inherit; text-decoration: none; }
+.doc-head-link::after { content: ''; position: absolute; inset: 0; z-index: 0; }
+.doc-card-link :is(.doc-tracings, .doc-plain-toc) a { position: relative; z-index: 1; }
+.doc-card-link:hover .doc-head-link { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.doc-head-link:focus-visible { outline: none; }
+.doc-card-link:has(.doc-head-link:focus-visible) :is(.doc-entry, .doc-plain) {
+    outline: 2px solid rgb(var(--accent-text)); outline-offset: 4px;
+}
+/* A card lifts a little from the drawer as you point at it */
+:root[data-style="shelf"] .doc-card-link .doc-entry { transition: transform .2s ease; }
+:root[data-style="shelf"] .doc-card-link:hover .doc-entry { transform: translateY(-3px) rotate(-.4deg); }
+:root[data-style="shelf"] .doc-card-link:has(.doc-head-link:focus-visible) .doc-entry { outline-color: rgb(var(--acc-l, 121 116 14)); }
+
+/* The catalog card, laid out for reading (DocCard.astro): the heading
+   word on the top line, bold and larger, and the red rule under it moved
+   down to suit; then the subtitle, the length, and the sections a line
+   each, with no typewriter indents. The call number keeps its bold margin,
+   its first line level with the heading. */
+:root[data-style="shelf"] .catalog-card.entry-card.doc-entry { --head: 2.25rem; --top-rule: calc(.7rem + var(--head)); }
+:root[data-style="shelf"] .doc-entry .doc-call-line { display: block; }
+:root[data-style="shelf"] .doc-entry .doc-call-top { line-height: calc(var(--head) - 3px); padding-top: 3px; }
+:root[data-style="shelf"] .doc-entry .doc-head {
+    font-size: 1.5rem; line-height: var(--head); font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+:root[data-style="shelf"] .doc-entry .doc-sub { margin-top: .5rem; }
+:root[data-style="shelf"] .doc-entry .doc-physical { color: rgb(var(--card-ink) / .6); font-size: .8125rem; letter-spacing: .02em; }
+:root[data-style="shelf"] .doc-entry .doc-tracings { margin-top: .75rem; }
+:root[data-style="shelf"] .doc-entry .doc-tracings li { display: grid; grid-template-columns: 2.25ch minmax(0, 1fr); column-gap: .5ch; }
+:root[data-style="shelf"] .doc-entry .doc-n { text-align: right; color: rgb(var(--card-ink) / .6); }
+.doc-entry .doc-tracings a { color: rgb(var(--acc-l, var(--accent-text))); text-decoration: underline; text-decoration-color: rgb(var(--acc-l, var(--accent-text)) / .35); text-underline-offset: 3px; }
+.doc-entry .doc-tracings a:hover { text-decoration-color: currentColor; }
+
+/* At the top of a guide page, the card is its contents */
+.doc-page-card { display: flex; justify-content: center; margin-bottom: 1.5rem; }
+.doc-page-card > .doc-card { width: 100%; max-width: 34rem; }
+:root:not([data-style="shelf"]) .doc-page-card > .doc-card { max-width: none; }
+.doc-plain-toc { display: grid; gap: .35rem 2rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .doc-page-card .doc-plain-toc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.doc-plain-toc a { color: rgb(var(--accent-text)); }
+.doc-plain-toc a:hover { text-decoration: underline; }
+.doc-card-link .doc-plain-toc { list-style: decimal; padding-left: 2.25em; gap: .2rem; }
+.doc-card-link .doc-plain-toc li::marker { color: rgb(var(--muted)); }
+
+/* Previous and Next under a page: brass label holders in Shelf */
+.doc-turn { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+.doc-turn-link {
+    display: inline-flex; align-items: center; gap: .6rem; min-width: 0;
+    padding: .6rem 1rem; border: 1px solid rgb(var(--rule)); border-radius: var(--r-lg);
+    background: rgb(var(--surface)); color: rgb(var(--ink)); font-family: var(--font-display);
+}
+.doc-turn-link:hover { border-color: rgb(var(--accent)); color: rgb(var(--accent-text)); }
+.doc-turn-next { text-align: right; margin-left: auto; }
+:root[data-style="shelf"] .doc-turn-link {
+    /* The holder's brass and card: the app defines them on .cabinet-part
+       only, so they're restated here for a holder outside the cabinet */
+    --brass: 181 146 76; --brass-hi: 226 196 128; --brass-lo: 120 90 38;
+    --label-card: 250 244 228; --card-ink: 43 33 24;
+    --holder-rim: linear-gradient(160deg, rgb(var(--brass-hi)), rgb(var(--brass)) 45%, rgb(var(--brass-lo))) border-box;
+    --holder-card: linear-gradient(rgb(var(--label-card)), rgb(var(--label-card))) padding-box;
+    --holder-shadow: inset 0 1px 3px rgb(60 40 20 / .35), inset 0 0 1px rgb(60 40 20 / .3), 0 1px 1px rgb(0 0 0 / .3);
+    border: 3px solid transparent; border-radius: 5px;
+    background: var(--holder-card), var(--holder-rim); box-shadow: var(--holder-shadow);
+    color: rgb(var(--card-ink)); font-family: "Courier Prime", "Courier New", monospace; font-weight: 700;
+}
+.doc-turn-dir { display: block; font-family: var(--font-body, inherit); font-size: .6875rem; letter-spacing: .1em; text-transform: uppercase; color: rgb(var(--muted)); }
+:root[data-style="shelf"] .doc-turn-dir { font-family: inherit; color: rgb(var(--card-ink) / .65); }
+:root[data-style="shelf"] .doc-turn-link:hover { filter: brightness(.97); color: rgb(var(--acc-l, 121 116 14)); }
+
+/* -- The changelog (docs/changelog.astro) --
+   In Shelf, each year is the Friends page's library card: a Date column of
+   violet stamps, the entries typed on its ruled lines (wrapping onto the
+   next line, which a borrower's name never does), one blank line last.
+   Elsewhere, a dated list in an ordinary card. */
+.log-intro { max-width: 68ch; margin: 0 auto 2rem; text-align: center; color: rgb(var(--ink-2)); }
+.log-intro a { color: rgb(var(--accent-text)); text-decoration: underline; text-underline-offset: 2px; }
+.log-cards { display: grid; gap: 2.5rem; max-width: 46rem; margin-inline: auto; }
+.log-card { scroll-margin-top: 5.5rem; }
+.log-lines > li:not(.blank-line) {
+    display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .75rem;
+    padding: .55rem 0; border-top: 1px solid rgb(var(--rule)); line-height: 1.5;
+}
+.log-date { font-family: "Courier Prime", "Courier New", monospace; font-size: .8125rem; letter-spacing: .05em; color: rgb(var(--muted)); padding-top: .1em; }
+.log-what { color: rgb(var(--ink)); }
+.log-what a { color: rgb(var(--accent-text)); text-decoration: underline; }
+@media (max-width: 479px) {
+    .log-lines > li:not(.blank-line) { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+}
+:root[data-style="shelf"] .log-card .log-lines {
+    position: relative;
+    padding-top: 1.5rem;
+    border-top: 2px solid rgb(var(--print-red) / .7);
+    background-image:
+        linear-gradient(to right, transparent calc(var(--date-col) - 5px),
+            rgb(var(--print-red) / .7) calc(var(--date-col) - 5px) calc(var(--date-col) - 4px),
+            transparent calc(var(--date-col) - 4px) calc(var(--date-col) - 2px),
+            rgb(var(--print-red) / .7) calc(var(--date-col) - 2px) calc(var(--date-col) - 1px), transparent 0),
+        repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) - 1px),
+            rgb(var(--print-blue) / .45) calc(var(--row) - 1px) var(--row));
+    background-clip: border-box, content-box;
+    background-origin: border-box, content-box;
+}
+:root[data-style="shelf"] .log-card .log-lines::before,
+:root[data-style="shelf"] .log-card .log-lines::after {
+    position: absolute; top: .35rem;
+    font-size: .625rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: rgb(var(--print-red));
+}
+:root[data-style="shelf"] .log-card .log-lines::before { content: 'Date'; left: 0; }
+:root[data-style="shelf"] .log-card .log-lines::after { content: 'Entry'; left: calc(var(--date-col) + .75rem); }
+/* One typed line per ruled line: the line height is the rule's spacing */
+:root[data-style="shelf"] .log-card .log-lines > li:not(.blank-line) {
+    display: block; position: relative;
+    padding: 0 0 0 calc(var(--date-col) + .75rem);
+    border: 0;
+    min-height: var(--row); line-height: var(--row);
+    font-size: .9375rem;
+}
+:root[data-style="shelf"] .log-card .log-date {
+    position: absolute; left: 0; top: 0;
+    width: calc(var(--date-col) - .5rem);
+    padding: 0;
+    line-height: var(--row);
+    font-size: .75rem; font-weight: 700; letter-spacing: .06em;
+    color: rgb(var(--stamp) / .85);
+    transform: rotate(-2deg);
+    text-shadow: .5px 0 0 rgb(var(--stamp) / .35);
+}
+:root[data-style="shelf"] .log-card .log-lines > li:nth-child(2n) .log-date { transform: rotate(1.5deg) translateX(3px); }
+:root[data-style="shelf"] .log-card .log-lines > li:nth-child(3n) .log-date { transform: rotate(-.5deg) translateX(1px); opacity: .8; }
+:root[data-style="shelf"] .log-card .log-what { color: rgb(var(--ink)); }
+@media (max-width: 639px) {
+    :root[data-style="shelf"] .log-card .log-lines > li:not(.blank-line) { font-size: .875rem; }
+}
+
+/* The heading's books that don't fit beside the title (site.js
+   fitHeadingBooks takes them off from the title's side) */
+.heading-book.is-crowded { display: none; }
+
+
+/* 404: the missing page's card, a little way down from the cabinet */
+.not-found { margin-top: 1rem; }
+:root:not([data-style="shelf"]) .not-found > .doc-card { max-width: 34rem; }
+
+/* The social card page (social-card.astro): sized to the 1200 x 630 shot,
+   no top bar, the tagline between the heading and the shelf */
+.social-card { width: 1200px; height: 630px; overflow: hidden; padding-top: 2rem; }
+.social-card .page-title { font-size: 2.25rem; }
+body:has(.social-card) .topbar { display: none; }
+body:has(.social-card) main { padding: 0; }
+.social-tagline { text-align: center; font-size: 1.6rem; color: rgb(var(--ink)); margin: 1rem 0 1.75rem; }
+.social-card .shelf-grid .book-info { display: none; }
+
+/* The page's colour reaches the bottom of the window on a short page (the
+   404), not only as far as its content */
+body { min-height: 100dvh; }
+
+/* The bookcase under the drawers' cabinet: the same 1rem gap as between
+   the heading and the cabinet. The case's top margin is only room for its
+   top face, and it merges with the cabinet's 1rem margin, so the face ate
+   the gap. Asking for the gap plus the face wins the merge (the app does
+   the same for its .cabinet-end + .shelf-case). */
+:root[data-style="shelf"] .cabinet-end + .page-frame > .shelf-grid.grid:first-child {
+    margin-top: calc(1rem + var(--ledge-top));
+}

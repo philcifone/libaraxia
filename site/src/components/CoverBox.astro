@@ -1,0 +1,16 @@
+---
+// A cover as the Shelf style draws it: a box, with the pages (or a case's
+// edges) along its top and right side and a sheen across the front (the
+// app's _covers.html cover_img). The box's type and format pick its depth
+// and colours: a book's pages, a VHS sleeve, a thin record sleeve.
+import type { Item } from '../data/items';
+
+interface Props {
+    item: Item;
+    src: string;
+    alt: string;
+    class: string;      // the <img>'s classes: the grid's or the heading's
+}
+const { item, src, alt, class: imgClass } = Astro.props;
+---
+<span class="cover-box" data-media={item.media} data-format={item.format ?? ''}><img src={src} alt={alt} class={imgClass}><span class="cover-sheen" aria-hidden="true"></span></span>

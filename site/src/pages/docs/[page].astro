@@ -1,0 +1,60 @@
+---
+// A guide page: the crumbs, the page's catalog card (its sections linked,
+// as the table of contents), the text, and the pages either side. The
+// Markdown is the app's (docs/guide/<page>.md, synced); edit it there.
+import Drawer from '../../layouts/Drawer.astro';
+import DocCard from '../../components/DocCard.astro';
+import { render } from 'astro:content';
+import { CHANGELOG, guide } from '../../lib/docs';
+
+export async function getStaticPaths() {
+    const pages = await guide();
+    return pages.map(({ entry, card }, i) => ({
+        params: { page: card.slug },
+        props: {
+            entry, card,
+            prev: pages[i - 1]?.card ?? null,
+            next: pages[i + 1]?.card ?? { href: CHANGELOG.href, title: CHANGELOG.title },
+        },
+    }));
+}
+const { entry, card, prev, next } = Astro.props;
+const { Content } = await render(entry);
+const chevron = { class: 'w-4 h-4', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
+                  'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+---
+<Drawer open="docs" title={card.title} bare description={`${card.title}: ${card.subtitle}.`}>
+    <nav aria-label="Breadcrumb" class="crumbs mb-6">
+        <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <li><a href="/docs/" class="crumb-link">Docs</a></li>
+            <li aria-hidden="true" class="crumb-sep">/</li>
+            <li aria-current="page" class="crumb-here">{card.title}</li>
+        </ol>
+    </nav>
+
+    <div class="doc-page-card">
+        <DocCard head={card.head} title={card.title} subtitle={card.subtitle} call={card.call}
+                 sections={card.sections.map(s => ({ text: s.text, href: `#${s.slug}` }))}
+                 physical={`${card.sections.length} sections · about ${card.minutes} min. read`}
+                 accession={card.accession} />
+    </div>
+
+    <article class="bg-secondary rounded-xl p-6 md:p-10 card">
+        <div class="prose-page">
+            <Content />
+        </div>
+    </article>
+
+    <nav class="doc-turn" aria-label="Other pages">
+        {prev ? (
+            <a href={prev.href} class="doc-turn-link" rel="prev">
+                <svg {...chevron}><path d="m15 18-6-6 6-6" /></svg>
+                <span><span class="doc-turn-dir">Previous</span>{prev.title}</span>
+            </a>
+        ) : <span />}
+        <a href={next.href} class="doc-turn-link doc-turn-next" rel="next">
+            <span><span class="doc-turn-dir">Next</span>{next.title}</span>
+            <svg {...chevron}><path d="m9 18 6-6-6-6" /></svg>
+        </a>
+    </nav>
+</Drawer>

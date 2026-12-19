@@ -1,0 +1,72 @@
+---
+// A guide page's catalog card, on the app's card stock (.catalog-card
+// .entry-card: the call number in the margin, the red rules) but laid out
+// for reading rather than as a library's main entry (Phil, 2026-12-03):
+//   - the top line, above the red rule: what the card is ("About"), bold
+//     and larger, beside the call number's first line;
+//   - the subtitle as a sentence, then the length;
+//   - the page's sections, a numbered list, each a link to its heading.
+//   href set:   the Docs index. The heading links to the page, and so does
+//               the rest of the card (the heading's link is stretched over
+//               it); the sections link to their headings on that page.
+//   href unset: the card heads the page itself; the sections are its
+//               table of contents.
+// Catalog cards only exist in Shelf; in the other styles the same content
+// is an ordinary card (.doc-plain), as the item page swaps its card for
+// the facts badge.
+interface Props {
+    href?: string;
+    head?: string;              // the heading word; the title if not given
+    title: string;
+    subtitle: string;
+    call: string[];
+    sections: { text: string; href: string }[];
+    physical: string;
+    accession: string;
+    // The plain card (other styles) on a page of its own: its title shown,
+    // and the label over its links. A guide page's has its own heading.
+    plainTitle?: boolean;
+    linksLabel?: string;
+}
+const { href, title, subtitle, call, sections, physical, accession, plainTitle = false, linksLabel = 'On this page' } = Astro.props;
+const head = Astro.props.head ?? title;
+const sentence = subtitle[0].toUpperCase() + subtitle.slice(1) + '.';
+---
+<div class={href ? 'doc-card doc-card-link' : 'doc-card'}>
+    <div class="catalog-card entry-card doc-entry">
+        <div class="entry-grid">
+            <p class="entry-call"><span class="sr-only">Call number: </span>{call.map((line, i) => <span class={i === 0 ? 'doc-call-line doc-call-top' : 'doc-call-line'}>{line}</span>)}</p>
+            <div class="entry-body">
+                <p class="doc-head">{href ? <a href={href} class="doc-head-link">{head}</a> : head}</p>
+                <p class="doc-sub">{sentence}</p>
+                <p class="doc-physical">{physical}</p>
+                <ol class="doc-tracings">
+                    {sections.map((s, i) => <li><span class="doc-n">{i + 1}.</span> <a href={s.href}>{s.text}</a></li>)}
+                </ol>
+            </div>
+        </div>
+        <p class="entry-accession"><span class="sr-only">Accession number </span>{accession}</p>
+    </div>
+
+    <div class="doc-plain bg-secondary rounded-xl p-5 card">
+        {href ? (
+            <>
+                <h2 class="text-xl font-display text-content-primary"><a href={href} class="doc-head-link">{head}</a></h2>
+                <p class="text-content-secondary mt-1">{sentence}</p>
+                <p class="label text-sm mt-3 pb-1 mb-2">{physical}</p>
+                <ol class="doc-plain-toc">
+                    {sections.map(s => <li><a href={s.href}>{s.text}</a></li>)}
+                </ol>
+            </>
+        ) : (
+            <>
+                {plainTitle && <h1 class="text-2xl font-display text-content-primary">{title}</h1>}
+                {plainTitle && <p class="text-content-secondary mt-1 mb-4">{sentence}</p>}
+                <p class="label text-sm pb-1 mb-2">{linksLabel}</p>
+                <ol class="doc-plain-toc">
+                    {sections.map(s => <li><a href={s.href}>{s.text}</a></li>)}
+                </ol>
+            </>
+        )}
+    </div>
+</div>

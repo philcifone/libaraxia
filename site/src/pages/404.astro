@@ -1,0 +1,26 @@
+---
+// Not found: the catalog heading and cabinet, then the missing page's
+// catalog card, which has nothing on it but where to look instead. Built to
+// /404.html; the web server sends it for any unknown address (nginx:
+// error_page 404 /404.html; most static hosts do it by themselves).
+import Base from '../layouts/Base.astro';
+import CatalogHeading from '../components/CatalogHeading.astro';
+import Cabinet from '../components/Cabinet.astro';
+import DocCard from '../components/DocCard.astro';
+import { items } from '../data/items';
+import { model } from '../lib/items';
+
+const books = (await Promise.all(items.map(model))).filter(m => m.shape === 'book');
+---
+<Base title="Not on the shelf" description="This page isn't in the catalog." noindex>
+    <CatalogHeading models={books} />
+    <Cabinet />
+    <div class="page-frame">
+        <div class="doc-page-card not-found">
+            <DocCard head="Not found" title="Not on the shelf" subtitle="the page you asked for isn’t in the catalog"
+                     call={['404', '???']} physical="It may have moved, or it was never cataloged"
+                     sections={[{ text: 'Library Catalog', href: '/' }, { text: 'Docs', href: '/docs/' }]}
+                     accession="000000" plainTitle linksLabel="Try instead" />
+        </div>
+    </div>
+</Base>

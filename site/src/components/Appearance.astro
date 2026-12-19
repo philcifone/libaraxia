@@ -1,0 +1,64 @@
+---
+// The appearance box: the app's sidebar cyclers, with their Lucide icons,
+// in a small catalog cabinet of their own. It sits under the top bar,
+// closed, and the sliders button in the top bar opens it (the app's own
+// toggle for its cycler row), easing the page down to make room
+// (Base.astro, site.js toggleAppearance). Style, Accent and Font
+// each step to the next choice on a click, and the moon / sun switches
+// light and dark. Every style, accent and font is the app's own (all in
+// its stylesheet, switched by attributes on <html>). Choices last while
+// the tab is open, refreshes included, and are gone when it's closed
+// (sessionStorage; public/appearance.js, site.js).
+//
+// Unlike the app's style cycler, this one steps to Cyberpunk too: the
+// showcase has no Appearance page to find it in (its boot screen plays
+// once when it comes up).
+const CYCLERS = [
+    {
+        kind: 'style', what: 'Style',
+        values: 'shelf,house,classic,outrun,cyberpunk', names: 'Shelf,Negative Earth,OG,Outrun,Cyberpunk',
+        icon: ['M10 22a3 3 0 01-3-3', 'M10 22c2.761 0 5-1.79 5-4-4.42 0-4.08-5-8.5-5a4.501 4.501 0 000 9z',
+               'M10 3H8', 'M12.5 11.5 22 2', 'M20 13v4', 'M22 15h-4', 'M4 5v4', 'M6 7H2',
+               'm6.98 13.02 2.665-2.664a1.21 1.21 0 011.71 0l2.29 2.288a1.21 1.21 0 010 1.712l-2.088 2.087', 'M9 2v2'],
+    },
+    {
+        kind: 'accent', what: 'Accent colour',
+        values: 'green,aqua,blue,purple,orange,red,yellow', names: 'Green,Aqua,Blue,Purple,Orange,Red,Yellow',
+        icon: ['M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z'],
+        dots: [[13.5, 6.5], [17.5, 10.5], [6.5, 12.5], [8.5, 7.5]],
+    },
+    {
+        kind: 'font', what: 'Font',
+        values: 'theme,young_serif,baskerville,garamond,literata,jost,outfit,courier',
+        names: 'Theme,Young Serif,Baskerville,Garamond,Literata,Jost,Outfit,Courier',
+        icon: ['M12 4v16', 'M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2', 'M9 20h6'],
+    },
+];
+const svg = { class: 'w-5 h-5', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
+              'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+---
+<div id="appearance-drawer" class="appearance-drawer">
+<div class="appearance-drawer-inner">
+<div class="cabinet-part cabinet-top cabinet-end appearance-cabinet">
+<div id="appearance-bar" class="card bg-secondary rounded-xl flex items-center justify-center gap-2 sm:gap-3 p-2"
+     role="group" aria-label="Appearance">
+    {CYCLERS.map(c => (
+        <button type="button" class="cycler view-toggle-btn" data-click="cycle" data-cycle={c.kind}
+                data-cycle-what={c.what} data-cycle-values={c.values} data-cycle-names={c.names}
+                title={`${c.what}: next`} aria-label={`${c.what}: switch to the next one`}>
+            <svg {...svg}>
+                {c.icon.map(d => <path d={d} />)}
+                {c.dots?.map(([cx, cy]) => <circle cx={cx} cy={cy} r=".5" fill="currentColor" />)}
+            </svg>
+        </button>
+    ))}
+    <button type="button" class="cycler view-toggle-btn" data-click="toggleMode"
+            title="Light or dark mode" aria-label="Switch between light and dark mode">
+        <span class="mode-icon-moon"><svg {...svg}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+        <span class="mode-icon-sun"><svg {...svg}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg></span>
+    </button>
+    <p id="cycle-status" class="sr-only" aria-live="polite"></p>
+</div>
+</div>
+</div>
+</div>

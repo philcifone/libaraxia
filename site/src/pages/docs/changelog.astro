@@ -1,0 +1,55 @@
+---
+// The changelog: the app's CHANGELOG.md (synced), one library card per year,
+// as the Friends page's card. A Date column of violet stamps, and each
+// entry typed beside its stamp on the ruled lines, a blank line last. In
+// the other styles, an ordinary card with a dated list.
+import Drawer from '../../layouts/Drawer.astro';
+import { changelog, guide, inline } from '../../lib/docs';
+import { stampDate } from '../../lib/items';
+
+const log = changelog();
+const pages = await guide();
+const last = pages.at(-1)!.card;
+const chevron = { class: 'w-4 h-4', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
+                  'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+---
+<Drawer open="docs" title="Changelog" bare description="What changed in Libaraxia, and when.">
+    <nav aria-label="Breadcrumb" class="crumbs mb-6">
+        <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <li><a href="/docs/" class="crumb-link">Docs</a></li>
+            <li aria-hidden="true" class="crumb-sep">/</li>
+            <li aria-current="page" class="crumb-here">Changelog</li>
+        </ol>
+    </nav>
+
+    <h1 class="sr-only">Changelog</h1>
+    <p class="log-intro" set:html={inline(log.intro)} />
+
+    <div class="log-cards">
+        {log.years.map(y => (
+            <section id={`year-${y.year}`} class="library-card log-card bg-secondary rounded-xl p-4 md:p-8 card" aria-labelledby={`year-${y.year}-heading`}>
+                <div class="page-furniture" aria-hidden="true">
+                    <span class="running-head">Libaraxia</span>
+                </div>
+                <h2 id={`year-${y.year}-heading`} class="text-2xl font-display text-content-primary mb-4">{y.year}</h2>
+                <ol class="log-lines">
+                    {y.entries.map(e => (
+                        <li>
+                            <time class="log-date" datetime={e.date}>{stampDate(e.date)}</time>
+                            <span class="log-what" set:html={inline(e.text)} />
+                        </li>
+                    ))}
+                    <li class="blank-line" aria-hidden="true"></li>
+                </ol>
+            </section>
+        ))}
+    </div>
+
+    <nav class="doc-turn" aria-label="Other pages">
+        <a href={last.href} class="doc-turn-link" rel="prev">
+            <svg {...chevron}><path d="m15 18-6-6 6-6" /></svg>
+            <span><span class="doc-turn-dir">Previous</span>{last.title}</span>
+        </a>
+        <span />
+    </nav>
+</Drawer>

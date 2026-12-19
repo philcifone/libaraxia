@@ -1,0 +1,27 @@
+---
+// The catalog cabinet's row of drawers (the app's Books | Movies | Music
+// switch, _shelves.html tab_row): Story, Docs and Notes. The open page's
+// drawer is pulled out; on the home page none is. The labels are typed on
+// cream cards in brass holders by the app's CSS ("Catalog cabinet"). The
+// cabinet ends under the drawers, with its foot.
+interface Props {
+    open?: 'story' | 'docs' | 'notes';
+}
+const { open } = Astro.props;
+const DRAWERS = [
+    { key: 'story', label: 'Story', href: '/story/' },
+    { key: 'docs', label: 'Docs', href: '/docs/' },
+    { key: 'notes', label: 'Notes', href: '/notes/' },
+];
+---
+<div class="tab-row page-frame pb-4 cabinet-part cabinet-drawers cabinet-top cabinet-end">
+    <div class="bg-secondary rounded-xl overflow-hidden card">
+        <nav class="flex items-stretch" aria-label="Sections">
+            {DRAWERS.map(d => (
+                <a href={d.href} class={d.key === open ? 'tab tab-active' : 'tab'} aria-current={d.key === open ? 'page' : undefined}>
+                    <span class="text-center">{d.label}</span>
+                </a>
+            ))}
+        </nav>
+    </div>
+</div>
