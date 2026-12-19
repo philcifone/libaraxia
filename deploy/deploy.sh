@@ -6,6 +6,8 @@
 # apply migrations (manage.py backs the DB up first), restart gunicorn and
 # check it answers. If any step fails, the code goes back to the previous
 # commit and that commit is remembered so it isn't retried every 5 minutes.
+# A commit that only changes the showcase site (site/) is fast-forwarded and
+# nothing else: the app's files are the same, so there's nothing to restart.
 #
 # Nothing here needs secrets: the repo is public, so the GitHub API call is
 # unauthenticated (60 requests/hour; this makes at most 12).
@@ -58,6 +60,8 @@ esac
 
 changed=$(git diff --name-only "$current" "$target")
 needs_pip() { grep -qx 'requirements.txt' <<<"$changed"; }
+# Every changed file is under site/ (and at least one changed)
+site_only() { [ -n "$changed" ] && ! grep -qv '^site/' <<<"$changed"; }
 
 healthy() {
     for _ in $(seq 1 15); do
@@ -70,6 +74,12 @@ healthy() {
 
 log "deploying ${current:0:7} -> ${target:0:7}"
 git merge --ff-only --quiet "$target"
+
+if site_only; then
+    rm -f "$FAILED_FILE"
+    log "deployed ${target:0:7} (site/ only: no restart)"
+    exit 0
+fi
 
 if { ! needs_pip || "$VENV/bin/pip" install --quiet -r requirements.txt; } &&
    "$VENV/bin/python" manage.py migrate -y &&
