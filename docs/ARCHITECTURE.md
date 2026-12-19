@@ -164,8 +164,15 @@ Not scheduled and not to be worked on until Phil picks them up; they belong in a
 
 
 ## Repo Layout Notes
-- `docs/`: HTTPS setup, flash message notes. `docs/archive/`: old AI-generated implementation summaries and one-off scripts, kept for history and possibly stale.
-- `node_modules/`, `venv/`, `.env`, `*.db` and `static/uploads/` are git-ignored.
+- `docs/`: specs, HTTPS setup, flash message notes. `docs/archive/`: old AI-generated implementation summaries and one-off scripts, kept for history and possibly stale.
+- `docs/guide/`: the user guide (about, hosting, lookups, using, sharing, built), for people who use or host the app. No front matter, so it reads on GitHub; the showcase site renders it. `CHANGELOG.md`: what changed, for users, one `- **YYYY-MM-DD** text` line per change under a `## <year>`.
+- `site/`: the showcase site for libaraxia.com (Astro, its own `package.json` and `node_modules`; `site/README.md`, `docs/SHOWCASE-SPEC.md`). It builds from the app's files where they are, never copies:
+  - `site/src/lib/repo.mjs`: the repo's paths, `APP_FILES` (the allowlist of `static/` files the site uses: `output.css`, `common.js`, `cyberpunk.js`, the favicon, the fonts) and the link rewriting for the guide.
+  - `site/astro.config.mjs` `appStatic()`: the dev server answers `/static/<file>` from `static/` for listed files only; the build copies them into `site/dist/static/`. Uploads are never reachable.
+  - `site/src/content.config.ts`: a loader over `docs/guide/*.md`; `site/src/lib/docs.ts` reads `CHANGELOG.md`.
+  - The site uses the app's class names and markup (`page-heading`, `cabinet-part`, `catalog-card entry-card`, `library-card`, `item3d-*`, `cover-box`...). Renaming one of those in the app changes the site too: check it (`npx astro dev` in `site/`).
+  - Prod's checkout carries `site/` but never builds or serves it; `deploy/deploy.sh` fast-forwards a `site/`-only push without a restart (`tests/test_deploy.py`).
+- `node_modules/`, `venv/`, `.env`, `*.db` and `static/uploads/` are git-ignored; `site/` ignores its own `dist/`, `.astro/` and `node_modules/`.
 
 ## Authentication & Security
 - The first registered user becomes admin. Admin routes use `@admin_required` from models.py.

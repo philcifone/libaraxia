@@ -123,9 +123,61 @@ Started 2026-11-26. New terms are added as the work brings them up.
 - **Fast-forward**: moving a branch ahead to a newer commit when nothing has diverged, with no merge commit. What the deploy does to `main`.
 - **Commit** / **push**: a commit records changes locally; a push sends commits to GitHub.
 - **Worktree**: a second checkout of the same repo in another folder, for working on two branches at once.
+- **Spec** (specification): a written plan for a feature before it's built, with its decisions and open questions (`docs/*-SPEC.md`).
+- **User guide** (`docs/guide/`): docs for people who use or host the app, as opposed to developer docs (CLAUDE.md, ARCHITECTURE.md). The showcase site renders it.
+- **Changelog** (`CHANGELOG.md`): a dated list of what changed, written for users. A **commit log** (`git log`) is the developers' version.
+- **Single source of truth**: each piece of text lives in one place and is copied from there, never edited in two. Why the guide is written here and only synced into the showcase site.
+- **Reverse proxy**: a web server (Caddy, nginx) in front of the app that handles HTTPS and passes requests on to gunicorn.
 
 ## Testing
 
 - **pytest**: the test runner (`venv/bin/python -m pytest -q`).
 - **Fixture**: a ready-made thing a test asks for by name, such as `client`, `db` or `people`, set up in `tests/conftest.py`.
 - **Regression test**: a test added with a bug fix, so the bug can't come back unnoticed.
+
+## Showcase site (`site/`)
+
+The Astro site for libaraxia.com, in this repo (docs/SHOWCASE-SPEC.md).
+
+- **Monorepo**: one repository holding more than one project (here the app and its site). The opposite, a **polyrepo**, keeps each in its own repository and copies or publishes what they share.
+- **Integration** (Astro): a plugin that hooks into the dev server and the build. `appStatic()` in `site/astro.config.mjs` serves the app's stylesheet, scripts and fonts to the site and copies them into the build.
+- **Allowlist**: a list of exactly what's permitted, everything else refused (`APP_FILES` in `site/src/lib/repo.mjs`). The opposite of a **denylist**, which refuses what's listed and permits the rest.
+
+| You might say | Proper term | Note |
+|---|---|---|
+| mock-up site | **static site** | Plain HTML, CSS and JS files built ahead of time; no server code runs when someone visits. |
+| Astro | **static site generator** (SSG) | Builds the pages once, at `npm run build`, into `dist/`. |
+| the top bar (on the home page) | **page heading** | Here titled Library Catalog; in the app's Shelf style it's a small bookcase. |
+| the drawers | **catalog cabinet**, its **drawers** | The app's Books, Movies and Music tabs, as a card-catalog cabinet. Here Story, Docs and Notes. |
+| fake books | **sample data**, **fixtures** | `site/src/data/items.ts`. |
+| keeps it on refresh, forgets it when the tab closes | **sessionStorage** | Browser storage that lasts for one tab's session. **localStorage** lasts until cleared. |
+| the theme buttons | **appearance controls**: style, accent, font, mode | In the appearance box under the top bar, opened by its sliders button, as in the app's sidebar: **cyclers** (each click steps to the next choice) and a light/dark **toggle**. A **dropdown** (`<select>`) would list every choice at once instead. |
+| the stand-in covers | **placeholders** | Drawn per book until a photo replaces them. |
+| the preview picture when you share a link | **social card**, **Open Graph image** (`og:image`) | Read by Mastodon, Signal, Discord, X and the rest from `<meta property="og:...">` tags. |
+| the page for a bad link | **404 page** (HTTP 404 Not Found) | Astro builds `404.html`; the web server sends it. |
+| the list of sections on a card | **tracings** | On a real catalog card, the numbered subject and added entries at the foot. Here, a guide page's sections. |
+| the number in the card's corner | **accession number** | The order an item joined the library. Here, a page's place in the Docs. |
+| what changed, when | **changelog** | `CHANGELOG.md` in the app, one dated line per change, for users. |
+
+### Astro terms
+
+- **Component** (`.astro`): a reusable piece of a page, with its own small script at the top (the **frontmatter**, between the `---` lines) that runs at build time.
+- **Layout**: a component that wraps whole pages (`Base.astro`, `Drawer.astro`).
+- **Dynamic route**: one file that makes many pages, named with brackets: `books/[slug].astro` makes a page per book.
+- **`getStaticPaths`**: the function in a dynamic route that lists every page to build.
+- **Slug**: the URL-friendly name of a thing (`the-grapes-of-wrath`).
+- **Endpoint**: a route that returns something other than a page; `covers/[slug]/[face].svg.ts` returns SVG images.
+- **`public/`**: files copied into the site untouched (no bundling).
+- **`is:inline`**: tells Astro to leave a `<script>` as written instead of bundling it.
+- **Dynamic route with two parts**: `[section]/[slug].astro` makes `/books/...`, `/movies/...` and `/music/...` pages from one file.
+- **Content collection**: a set of Markdown (or data) files Astro loads as one: `site/src/content.config.ts` names `guide`, and `getCollection('guide')` returns its pages.
+- **Loader**: what fills a content collection. Astro's `glob()` reads a folder; the guide has a small loader of its own, which rewrites links before rendering.
+- **Front matter** (in Markdown): YAML between `---` lines at the top of a `.md` file. The guide has none, so it reads cleanly on GitHub; the site works out titles and sections from the headings instead.
+- **Canonical URL**: the one official address of a page (`<link rel="canonical">`), so search engines and link previews don't treat copies as different pages.
+- **`site`** (astro.config.mjs): the site's public address, needed for absolute URLs like the social card's.
+- **Dev server** vs **build**: `npm run dev` serves pages as you edit; `npm run build` writes the finished site.
+
+### Other terms
+
+- **`.nvmrc`**: names the Node version for the project; `nvm use` switches to it.
+- **Data URI**: a file written into a URL as text (`data:font/woff2;base64,...`); the placeholders carry Young Serif this way, because an SVG shown as an image can't load fonts.

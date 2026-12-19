@@ -157,7 +157,7 @@ Was 16.0b; renumbered 2026-11-20 so the letters run in working order (`docs/PHOT
 - [ ] Retake the README screenshots in every style (Negative Earth, OG, Shelf, Outrun, Cyberpunk) and both modes, from an **anonymised copy** of the DB (rename other users, clear their emails, bios, avatars and review text), never the live one. Bring the README up to date (sections, Do I Have This?, reviews, styles).
 
 ### 16.2 Showcase site spec 🟠 (medium)
-- [ ] Write `docs/SHOWCASE-SPEC.md` first; build after it's agreed. A static site (Hugo or Astro, which Phil already uses) showing the project's progress as a **timeline**: a fancy changelog.
+- [ ] Write `docs/SHOWCASE-SPEC.md` first; build after it's agreed. **Draft written 2026-12-03** (the mock was built first, then moved into this repo as `site/`), with the guide drafted in `docs/guide/` and a `CHANGELOG.md`; open questions in its section 10. A static site (Hugo or Astro, which Phil already uses) showing the project's progress as a **timeline**: a fancy changelog.
   - Sources: the git history, the archived phases and their dates (`docs/ROADMAP-ARCHIVE.md`), `docs/DEVLOG.md`, and before/after screenshots per phase (the 2026-11-02 set, the Phase 0 refresh, styles, sections).
   - A "What's next" page from Phase 17 (scrobbling, email, the fediverse idea).
   - A feature tour and a short "how it's built" page (raw SQLite with tracked migrations, CSP with no inline JS, the SSRF guard, the access model, auto-deploy on green CI).

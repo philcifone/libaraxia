@@ -25,6 +25,8 @@ npm run build:css                         # after adding Tailwind classes; input
 pytest                                    # about a second; CI runs it on every push/PR to main (Python 3.12)
 ```
 
+**Showcase site** (`site/`, Astro, for libaraxia.com): builds from `static/` (an allowlist in `site/src/lib/repo.mjs`), `docs/guide/` and `CHANGELOG.md`, so a change to a user-visible feature, setup or access rule updates its guide page (and a dated `CHANGELOG.md` line) in the same commit. Its dev server: `cd site && npx astro dev --background`, http://192.168.1.239:4327. A `site/`-only push doesn't restart prod. Spec: docs/SHOWCASE-SPEC.md.
+
 **One dev server** (docs/HTTPS-SETUP.md): use it, never start another or copy the DB again. It serves the main checkout (no worktrees for UI work), trusted HTTPS via mkcert. Claude's screenshots log in as `claude` / `claude-dev`, never as Phil, so his appearance settings stay his. After adding a migration, restart the service.
 
 ## Data model gotchas
