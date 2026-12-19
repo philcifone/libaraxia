@@ -52,7 +52,7 @@ What started as a hobby project is now a full personal library manager: scan or 
 
 Libaraxia is a hobby project under active development. It runs my own library every day, but expect rough edges. Production runs under **gunicorn directly**; the Docker files are kept for reference and aren't currently maintained.
 
-**Requirements:** Python 3.11+, `sqlite3`, and Node.js only if you want to rebuild the CSS.
+**Requirements:** Python 3.12, `sqlite3`, and Node.js only if you want to rebuild the CSS.
 
 ### 1. Get the code and install dependencies
 
@@ -178,7 +178,7 @@ A personal project, built for my own household's books. It's public so others ca
 
 ## License
 
-[GPL-3.0](LICENSE). Bundled third-party files keep their own licenses: fonts under the SIL Open Font License (`static/fonts/*/OFL.txt`), Bootstrap Icons and Quagga under MIT (see `static/vendor/README.md`).
+[GPL-3.0](LICENSE). Bundled third-party files keep their own licenses: fonts under the SIL Open Font License (`static/fonts/*/OFL.txt`), icons drawn from Lucide (ISC), and Quagga2 under MIT (see `static/vendor/README.md`).
 
 ---
 Built with ☕ and 🥃 by a 📖 lover, for 📚 lovers.
