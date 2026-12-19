@@ -2,22 +2,22 @@
 {% set go = 'px-3 py-2 text-sm bg-accent hover:bg-accent-hover text-on-accent rounded btn' %}
 {% set removal = 'px-3 py-2 text-sm text-content-secondary hover:text-red-500 hover:border-red-500 rounded btn btn-outline' %}
 {% set field = 'w-full bg-primary-bg text-content-primary rounded-lg border border-rule-strong px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent' %}
-{# The household choice in New user and Edit: join an existing household
-   ("lib-<id>"), or start one owned by someone in none ("new-<user id>";
-   utils/households.parse_choice). admin_settings.js hides the edited
-   user's own "new-" option. #}
-{% macro household_select(id, none_label=none) -%}
-<select name="household" id="{{ id }}" {{ 'required' if not none_label }}
+{# Edit's household choice: join an existing household ("lib-<id>"), or
+   start one owned by someone in none ("new-<user id>";
+   utils/households.parse_choice). Only a friend of the owner may join
+   (admin_add), so every option names its owner (data-owner-id) and
+   admin_settings.js shows only the edited user's friends' ones. #}
+{% macro household_select(id) -%}
+<select name="household" id="{{ id }}" required
         class="w-full bg-primary-bg text-content-primary rounded-lg border border-rule-strong px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent">
-    {% if none_label %}<option value="">{{ none_label }}</option>{% endif %}
     {% if households %}
     <optgroup label="Join">
-        {% for h in households %}<option value="lib-{{ h.id }}">{{ h.owner }}'s household ({{ h.members|map(attribute='username')|join(', ') }})</option>{% endfor %}
+        {% for h in households %}<option value="lib-{{ h.id }}" data-owner-id="{{ h.owner_id }}">{{ h.owner }}'s household ({{ h.members|map(attribute='username')|join(', ') }})</option>{% endfor %}
     </optgroup>
     {% endif %}
     {% if unhoused %}
     <optgroup label="Start a new household, owned by">
-        {% for u in unhoused %}<option value="new-{{ u.id }}" data-user-id="{{ u.id }}">{{ u.username }}</option>{% endfor %}
+        {% for u in unhoused %}<option value="new-{{ u.id }}" data-owner-id="{{ u.id }}">{{ u.username }}</option>{% endfor %}
     </optgroup>
     {% endif %}
 </select>
@@ -138,6 +138,7 @@
                                     data-is-admin="{{ user.is_admin|int }}"
                                     data-avatar-url="{{ user.avatar_url or '' }}"
                                     data-household="{{ (user.household.owner ~ "'s household") if user.household else '' }}"
+                                    data-friends="{{ user.friends|join(',') }}"
                                     class="edit-user-btn text-accent hover:text-accent-hover transition-colors flex items-center gap-1 sm:gap-2 px-2 py-1.5 sm:px-3 sm:py-2 rounded hover:bg-accent/10">
                                 <svg class="w-5 h-5 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
@@ -187,11 +188,9 @@
                        class="w-full bg-primary text-content-primary rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-accent">
                 <p class="text-xs text-content-secondary mt-1">Minimum 6 characters</p>
             </div>
-            <div>
-                <label for="new-user-household" class="block text-sm font-medium text-content-secondary mb-2">Household</label>
-                {{ household_select('new-user-household', none_label='None') }}
-            </div>
-            <div class="md:col-span-2">
+            {# No household here: a new account has no friends yet, and only
+               friends share one. Edit has it once they're friends. #}
+            <div class="flex items-end">
                 <label class="flex items-center space-x-2 text-content-primary cursor-pointer">
                     <input type="checkbox" name="is_admin"
                            class="w-4 h-4 text-accent bg-primary border-rule-strong rounded focus:ring-accent">
@@ -318,6 +317,9 @@
                     </div>
                     <button type="submit" class="{{ go }}">Add to household</button>
                 </form>
+                <p id="edit-household-none" class="hidden text-sm text-content-secondary">
+                    Not in a household. Only friends share one: none of their friends owns a household or is free to start one.
+                </p>
             </div>
 
             <!-- Deactivate / delete: opens the shared dialog (templates/_account_removal.html) -->
@@ -343,7 +345,7 @@
     <div class="bg-secondary rounded-lg p-6 mb-8 card" data-admin-households>
         <h2 class="text-xl font-semibold text-content-primary mb-2">Households</h2>
         <p class="text-sm text-content-secondary mb-6">
-            People invite friends to their household from a friend's profile. Here you can add anyone to a household, or take them out, without an invite.
+            People invite friends to their household from a friend's profile. Here you can add a friend of the owner, or start a household for two friends, without an invite, and take anyone out.
         </p>
 
         {% if households %}
@@ -382,14 +384,15 @@
                         </div>
                         {% endfor %}
                     </div>
-                    {% if unhoused %}
+                    {# Only the owner's friends can join (households.admin_add) #}
+                    {% if h.candidates %}
                     <form method="POST" action="{{ url_for('admin.add_library_member') }}" class="mt-3 flex flex-wrap items-end gap-3">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <input type="hidden" name="household" value="lib-{{ h.id }}">
                         <div class="flex-1 min-w-[10rem]">
                             <label for="add-to-{{ h.id }}" class="block text-xs text-content-secondary mb-1">Add someone</label>
                             <select name="user_id" id="add-to-{{ h.id }}" required class="{{ field }}">
-                                {% for u in unhoused %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}
+                                {% for u in h.candidates %}<option value="{{ u.id }}">{{ u.username }}</option>{% endfor %}
                             </select>
                         </div>
                         <button type="submit" class="{{ go }}">Add to {{ h.owner }}'s household</button>
@@ -404,21 +407,24 @@
             </div>
         {% endif %}
 
-        {# A new household takes two people (a household of one shares nothing) #}
-        {% if unhoused|length >= 2 %}
+        {# A new household is two friends, neither in one yet (a household of
+           one shares nothing). Owner lists those with a free friend; With
+           follows the owner's friends (admin_settings.js filterHouseholdMates) #}
+        {% if starters %}
         <form method="POST" action="{{ url_for('admin.add_library_member') }}" class="mt-6 pt-6 border-t border-card flex flex-wrap items-end gap-3" data-new-household>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
             <p class="w-full text-sm font-medium text-content-primary">Start a new household</p>
             <div class="flex-1 min-w-[10rem]">
                 <label for="new-household-owner" class="block text-xs text-content-secondary mb-1">Owner</label>
-                <select name="household" id="new-household-owner" required class="{{ field }}">
-                    {% for u in unhoused %}<option value="new-{{ u.id }}">{{ u.username }}</option>{% endfor %}
+                <select name="household" id="new-household-owner" required class="{{ field }}" data-change="filterHouseholdMates">
+                    {% for u in starters %}<option value="new-{{ u.id }}" data-friends="{{ u.free_friends|join(',') }}">{{ u.username }}</option>{% endfor %}
                 </select>
             </div>
             <div class="flex-1 min-w-[10rem]">
                 <label for="new-household-member" class="block text-xs text-content-secondary mb-1">With</label>
                 <select name="user_id" id="new-household-member" required class="{{ field }}">
-                    {% for u in unhoused %}<option value="{{ u.id }}" {{ 'selected' if loop.index == 2 }}>{{ u.username }}</option>{% endfor %}
+                    {# Without JS: the first owner's friends; the server checks any pair #}
+                    {% for u in unhoused %}<option value="{{ u.id }}"{{ ' hidden disabled' if u.id not in starters[0].free_friends }}>{{ u.username }}</option>{% endfor %}
                 </select>
             </div>
             <button type="submit" class="{{ go }}">Start household</button>

@@ -8,7 +8,7 @@ from utils.database import get_db
 from utils.landing import back
 from utils import households
 from utils.book_utils import missing_cover_sql
-from models import admin_required, username_error
+from models import admin_required, username_error, friend_ids
 from utils.accounts import removal_context, deactivate_account, delete_account, AccountError
 from PIL import Image
 from utils.image_utils import allowed_upload, write_image
@@ -57,14 +57,26 @@ def settings_context(conn):
     }
 
     # Households, named by their owner ("phil's household"); each user's
-    # own one for the Edit dialog and the household selects
+    # own one and their friends, for the Edit dialog's household choice
+    # (only friends of the owner may join: households.admin_add)
     all_households = households.all_households(conn)
     user_household = {m['user_id']: h for h in all_households for m in h['members']}
-    users = [dict(u, household=user_household.get(u['id'])) for u in users]
-    # Who could start a new household with someone: everyone in none yet
+    users = [dict(u, household=user_household.get(u['id']), friends=friend_ids(conn, u['id']))
+             for u in users]
+    # Who could join or start one: everyone in none yet. Per household,
+    # those who are friends with its owner; for a new one, the free people
+    # with a free friend (the Households tab's selects)
     unhoused = [u for u in users if not u['household']]
+    free_ids = {u['id'] for u in unhoused}
+    for h in all_households:
+        owner_friends = set(friend_ids(conn, h['owner_id'])) if h['owner_id'] else set()
+        h['candidates'] = [u for u in unhoused if u['id'] in owner_friends]
+    for u in unhoused:
+        u['free_friends'] = [f for f in u['friends'] if f in free_ids]
+    starters = [u for u in unhoused if u['free_friends']]
 
-    return {'users': users, 'stats': stats, 'households': all_households, 'unhoused': unhoused}
+    return {'users': users, 'stats': stats, 'households': all_households, 'unhoused': unhoused,
+            'starters': starters}
 
 
 @admin_blueprint.route("/create_user", methods=["POST"])
@@ -105,25 +117,13 @@ def create_user():
 
         # Create new user
         hashed_password = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
-        new_id = conn.execute("""
+        conn.execute("""
             INSERT INTO users (username, email, password, is_active, is_admin)
             VALUES (?, ?, ?, 1, ?)
-        """, (username, email, hashed_password.decode('utf-8'), 1 if is_admin else 0)).lastrowid
-
-        # Optionally straight into a household (a child's account: Phil, 2026-12-19)
-        library_id, owner_id = households.parse_choice(request.form.get('household'))
-        joined = ''
-        if library_id or owner_id:
-            try:
-                households.admin_add(conn, new_id, current_user.id, library_id, owner_id)
-                joined = ' and added to ' + household_name(conn, new_id)
-            except households.HouseholdError as e:
-                conn.rollback()
-                flash(str(e), "error")
-                return redirect(url_for('user.settings', _anchor='users'))
+        """, (username, email, hashed_password.decode('utf-8'), 1 if is_admin else 0))
 
         conn.commit()
-        flash(f"User '{username}' created{joined}", "success")
+        flash(f"User '{username}' created successfully", "success")
         current_app.logger.info(f"Admin {current_user.username} created user: {username}")
 
     except Exception as e:
@@ -662,9 +662,10 @@ def household_name(conn, user_id):
 @admin_required
 def add_library_member():
     """Put a user into a household: `household` is "lib-<id>" (an existing
-    one) or "new-<user id>" (a new one owned by that user; utils/households
-    admin_add). From the Users tab's Edit dialog and the Households tab;
-    goes back to whichever (`next`)."""
+    one, whose owner they're friends with) or "new-<user id>" (a new one
+    owned by that user, a friend; utils/households admin_add). From the
+    Users tab's Edit dialog and the Households tab; goes back to whichever
+    (`next`)."""
     landing = url_for('user.settings', _anchor='households')
     user_id = request.form.get('user_id', type=int)
     library_id, owner_id = households.parse_choice(request.form.get('household'))

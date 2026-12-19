@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from '_auth_cabinet.html' import cabinet, drawer, foot %}
 
 {% block title %}Login - Libaraxia{% endblock %}
 {% block html_class %}h-full bg-primary-bg{% endblock %}
@@ -6,48 +7,18 @@
 {% block sidebar %}{% endblock %}
 
 {% block content %}
-    {# Signed out, every page is in the Shelf style (app.py inject_theme,
-       models.SIGNED_OUT_THEME_STYLE; Phil, 2026-12-19). Sign-in is a small
-       card-catalogue cabinet (styles.css "Sign-in cabinet"): a catalog card
-       standing in its top with the name on it, a drawer per field whose
-       brass label holder is the field, and a foot with Remember me and
-       Sign in. The plain classes are the look in any other style. #}
-    <main class="login-page min-h-full flex flex-col items-center justify-center px-4 py-12">
-        <div class="login-card text-center">
-            <h1 class="text-3xl font-display text-content-primary">Libaraxia</h1>
-            <p class="mt-2 text-content-secondary">Sign in to your account</p>
-        </div>
-
-        <form method="POST" action="{{ url_for('auth.login') }}" id="login-cabinet"
-              class="login-cabinet mt-6 w-full max-w-md space-y-4 bg-secondary-bg p-6 rounded-lg">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            <div class="login-drawer">
-                <label for="email" class="block text-sm font-medium text-content-secondary">Email</label>
-                <input id="email" name="email" type="email" required autocomplete="username"
-                       class="mt-1 block w-full px-3 py-2 border border-rule-strong rounded-md bg-primary-bg text-content-primary
-                              focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent">
-            </div>
-            <div class="login-drawer">
-                <label for="password" class="block text-sm font-medium text-content-secondary">Password</label>
-                <input id="password" name="password" type="password" required autocomplete="current-password"
-                       class="mt-1 block w-full px-3 py-2 border border-rule-strong rounded-md bg-primary-bg text-content-primary
-                              focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent">
-            </div>
-
-            {# Ticked by default (Phil, 2026-11-16): without it the login is a
-               session cookie, and iOS ends the Home Screen app's session
-               whenever it kills the app. Untick on a shared computer. #}
-            <div class="login-base flex items-center justify-between gap-4">
-                <label for="remember_me" class="flex items-center gap-2 text-sm text-content-secondary">
-                    <input id="remember_me" name="remember_me" type="checkbox" checked
-                           class="h-4 w-4 rounded border-rule-strong bg-primary-bg text-accent focus:ring-accent">
-                    Remember me
-                </label>
-                <button type="submit"
-                        class="login-submit py-2 px-6 rounded-md text-sm font-medium text-on-accent bg-accent hover:bg-accent-hover btn">
-                    Sign in
-                </button>
-            </div>
-        </form>
-    </main>
+    {% call cabinet('Sign in to your account', url_for('auth.login')) %}
+        {{ drawer('email', 'Email', 'email', autocomplete='username') }}
+        {{ drawer('password', 'Password', 'password', autocomplete='current-password') }}
+        {# Ticked by default (Phil, 2026-11-16): without it the login is a
+           session cookie, and iOS ends the Home Screen app's session
+           whenever it kills the app. Untick on a shared computer. #}
+        {% call foot('Sign in') %}
+        <label for="remember_me" class="flex items-center gap-2 text-sm text-content-secondary">
+            <input id="remember_me" name="remember_me" type="checkbox" checked
+                   class="h-4 w-4 rounded border-rule-strong bg-primary-bg text-accent focus:ring-accent">
+            Remember me
+        </label>
+        {% endcall %}
+    {% endcall %}
 {% endblock %}

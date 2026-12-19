@@ -1,0 +1,53 @@
+{# The signed-out pages' form (sign in, register, resend verification): in
+   the Shelf style, which is every signed-out page's (app.py inject_theme,
+   models.SIGNED_OUT_THEME_STYLE; Phil, 2026-12-19), a small card-catalogue
+   cabinet (styles.css "Sign-in cabinet"): a catalog card standing in its
+   top with the name and what this page is for, a drawer per field whose
+   brass label holder is the field, and a foot with a line or link and the
+   button. The plain classes are the look in any other style.
+
+     {% call cabinet('Create your account', url_for('auth.register')) %}
+       {{ drawer('email', 'Email', 'email', autocomplete='email') }}
+       {% call foot('Create account') %}<a href="...">Sign in instead</a>{% endcall %}
+     {% endcall %}
+#}
+
+{% macro cabinet(subtitle, action, note=none) -%}
+<main class="auth-page min-h-full flex flex-col items-center justify-center px-4 py-12">
+    <div class="auth-card text-center">
+        <h1 class="text-3xl font-display text-content-primary">Libaraxia</h1>
+        <p class="mt-2 text-content-secondary">{{ subtitle }}</p>
+        {% if note %}<p class="auth-note mt-1 text-sm text-content-tertiary">{{ note }}</p>{% endif %}
+    </div>
+
+    <form method="POST" action="{{ action }}" id="auth-cabinet"
+          class="auth-cabinet mt-6 w-full max-w-md space-y-4 bg-secondary-bg p-6 rounded-lg">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        {{ caller() }}
+    </form>
+</main>
+{%- endmacro %}
+
+{# One field: its name typed on the drawer, the field its label holder #}
+{% macro drawer(id, label, type='text', autocomplete=none, placeholder=none, minlength=none) -%}
+<div class="auth-drawer">
+    <label for="{{ id }}" class="block text-sm font-medium text-content-secondary">{{ label }}</label>
+    <input id="{{ id }}" name="{{ id }}" type="{{ type }}" required
+           {%- if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %}
+           {%- if placeholder %} placeholder="{{ placeholder }}"{% endif %}
+           {%- if minlength %} minlength="{{ minlength }}"{% endif %}
+           class="mt-1 block w-full px-3 py-2 border border-rule-strong rounded-md bg-primary-bg text-content-primary
+                  focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent">
+</div>
+{%- endmacro %}
+
+{# The foot: what the caller puts on the left (Remember me, a link), then the button #}
+{% macro foot(button) -%}
+<div class="auth-base flex flex-wrap items-center justify-between gap-4">
+    {{ caller() }}
+    <button type="submit"
+            class="auth-submit ml-auto py-2 px-6 rounded-md text-sm font-medium text-on-accent bg-accent hover:bg-accent-hover btn">
+        {{ button }}
+    </button>
+</div>
+{%- endmacro %}

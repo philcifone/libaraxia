@@ -27,7 +27,7 @@ A household shares one library: everything any member owns is on the household's
 - **Starting one:** invite a friend from their profile with **Invite to your household**. When they accept, you're a household of two, with you as its owner.
 - **Joining:** you accept an invite from the household's owner, who must be your friend.
 - **Leaving:** anyone can leave, at any time, from their profile. If the owner leaves, the longest-standing member takes over.
-- **Set up by an admin:** an admin can put anyone in a household without an invite (a child's account, say): when creating the account, from **Edit** on its row in **Settings → Admin → Users**, or under **Households** there. A new household starts with two people.
+- **Set up by an admin:** an admin can skip the invite (a child's account, say), from **Edit** on the person's row in **Settings → Admin → Users** or under **Households** there. The link is the same as an invite's: they join a household whose owner is their friend, or start one with a friend. So a new account joins once it has made friends.
 
 Each member keeps their own statuses, ratings, reviews and collections. Sharing the shelf doesn't share your reading history. Members who aren't also friends see each other's books, but not each other's profiles or feeds.
 

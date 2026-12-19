@@ -181,43 +181,48 @@ def household_of(db, user_id):
     return row[0] if row else None
 
 
-def test_admin_creates_a_user_straight_into_a_household(client, db, people):
+def test_new_user_has_no_household_choice(client, db, people):
+    """A new account has no friends yet, and only friends share a household
+    (Phil, 2026-12-19): New user has no Household field, and one sent anyway
+    is ignored."""
     login(client, 'alice')
     home = household_of(db, people['alice'])
-    r = client.post('/admin/create_user', data={'username': 'june', 'email': 'june@example.test',
-                                                 'password': 'secret-pw', 'household': f'lib-{home}'})
-    june = scalar(db, "SELECT id FROM users WHERE username = 'june'")
-    assert r.status_code == 302 and household_of(db, june) == home and role(db, june) == 'member'
-    # No household chosen: just the account
-    client.post('/admin/create_user', data={'username': 'kim', 'email': 'kim@example.test',
-                                            'password': 'secret-pw', 'household': ''})
-    assert household_of(db, scalar(db, "SELECT id FROM users WHERE username = 'kim'")) is None
-
-
-def test_a_refused_household_leaves_no_half_made_user(client, db, people):
-    login(client, 'alice')
     client.post('/admin/create_user', data={'username': 'june', 'email': 'june@example.test',
-                                            'password': 'secret-pw', 'household': f"new-{people['bob']}"})
-    # bob is already in alice's household, so he can't own a new one
-    assert scalar(db, "SELECT COUNT(*) FROM users WHERE username = 'june'") == 0
+                                            'password': 'secret-pw', 'household': f'lib-{home}'})
+    june = scalar(db, "SELECT id FROM users WHERE username = 'june'")
+    assert household_of(db, june) is None
+    form = client.get('/user/settings').get_data(as_text=True)
+    form = form[form.index('id="create-user-form"'):]
+    assert 'name="household"' not in form[:form.index('</form>')]
 
 
-def test_admin_adds_anyone_without_an_invite_and_starts_households_of_two(client, db, people):
+def test_admin_adds_only_friends_of_the_owner(client, db, people):
+    """No invite needed, but the link an invite needs: a friend of the owner."""
     login(client, 'alice')
-    dave, erin = add_user(db, 'dave'), add_user(db, 'erin')
+    dave = add_user(db, 'dave')
     home = household_of(db, people['alice'])
-    # Into an existing household; dave isn't anyone's friend
     client.post('/admin/add_library_member', data={'user_id': dave, 'household': f'lib-{home}'})
-    assert household_of(db, dave) == home
-    # A new household: carol owns it, erin joins
+    assert household_of(db, dave) is None                      # not alice's friend
+    make_friends(db, people['alice'], dave)
+    client.post('/admin/add_library_member', data={'user_id': dave, 'household': f'lib-{home}'})
+    assert household_of(db, dave) == home and role(db, dave) == 'member'
+
+
+def test_admin_starts_a_household_only_for_two_friends(client, db, people):
+    login(client, 'alice')
+    erin = add_user(db, 'erin')
     client.post('/admin/add_library_member', data={'user_id': erin, 'household': f"new-{people['carol']}"})
-    assert household_of(db, erin) == household_of(db, people['carol']) != home
+    assert household_of(db, erin) is None                      # carol and erin aren't friends
+    make_friends(db, people['carol'], erin)
+    client.post('/admin/add_library_member', data={'user_id': erin, 'household': f"new-{people['carol']}"})
+    assert household_of(db, erin) == household_of(db, people['carol']) is not None
     assert role(db, people['carol']) == 'owner' and role(db, erin) == 'member'
 
 
 def test_admin_household_refusals(client, db, people):
     login(client, 'alice')
     dave = add_user(db, 'dave')
+    make_friends(db, people['bob'], dave)
     # with yourself, someone already housed, a household that doesn't exist, or nothing chosen
     for choice in (f'new-{dave}', f"new-{people['bob']}", 'lib-999', '', 'lib-x', 'other-3'):
         client.post('/admin/add_library_member', data={'user_id': dave, 'household': choice})
@@ -241,9 +246,11 @@ def test_admin_users_tab_links_profiles_and_names_households(client, db, people)
     assert 'href="/user/carol" class="flex items-center group" data-profile-link' in html
     assert 'data-household="alice&#39;s household"' in html          # bob's Edit button
     assert 'data-new-user' in html and 'id="create-user-form"' in html
-    # the Households tab: one add form for alice's household, and the start form
-    # needs two people free (carol and alice's... only carol is): absent
+    # carol (free) is alice's friend: Add someone on alice's household; no
+    # free pair of friends, so no Start a new household
     assert 'name="household" value="lib-' in html
     assert 'data-new-household' not in html
-    add_user(db, 'dave')
+    dave = add_user(db, 'dave')
+    assert 'data-new-household' not in client.get('/user/settings').get_data(as_text=True)
+    make_friends(db, people['carol'], dave)
     assert 'data-new-household' in client.get('/user/settings').get_data(as_text=True)

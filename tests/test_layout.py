@@ -2203,3 +2203,33 @@ def test_show_everything_includes_ownerless_items_you_have_data_on(client, db, p
     # A friend's grid (carol looking at alice's): never
     login(client, 'carol')
     assert set(ids("/books/user/alice?show=all")) <= {mine}
+
+
+def test_profile_overview_is_two_columns_for_friends_only(client, db, people):
+    """Phil, 2026-12-19: from xl, a friend's (or your own) Overview puts the
+    person (their card, then Friends) beside the shelves, in a frame that
+    widens there. A stranger's one card stays narrow."""
+    login(client, 'alice')
+    html = client.get('/user/carol').get_data(as_text=True)       # a friend
+    assert 'frame-widens-xl' in html and 'xl:grid-cols-[22rem_minmax(0,1fr)]' in html
+    side = html[html.index('data-profile-side'):html.index('data-profile-shelves')]
+    assert 'catalog-card' in side and 'data-profile-friends' in side
+    dave = db.execute("INSERT INTO users (username, email, password, is_active) "
+                      "VALUES ('dave', 'dave@example.test', 'x', 1)").lastrowid
+    db.commit()
+    html = client.get('/user/dave').get_data(as_text=True)        # not a friend
+    assert 'frame-widens-xl' not in html and 'xl:grid-cols-[22rem' not in html
+
+
+def test_rate_review_puts_history_beside_the_form(client, db, people):
+    """As the item page: heading and reading history left, the form right.
+    The history has no named fields, so it can sit outside the form."""
+    login(client, 'alice')
+    book = add_book(db, people['alice'], 'Dune', 'Frank Herbert')
+    html = client.get(f'/read/rate_review/{book}').get_data(as_text=True)
+    assert 'data-review-columns' in html
+    side = html[html.index('data-review-side'):html.index('id="review-form"')]
+    assert 'data-review-history' in side and 'item-heading-grid' in side
+    start = html.index('id="review-form"')
+    form = html[start:html.index('</form>', start)]
+    assert all(f'name="{n}"' in form for n in ('rating', 'comment', 'session_id', 'date_started'))

@@ -25,7 +25,7 @@ function openCreateUser() {
 }
 
 // Fill the edit form with the user in a table row's Edit button, and open it
-function showEditForm(userId, username, email, isActive, isAdmin, avatarUrl, household) {
+function showEditForm(userId, username, email, isActive, isAdmin, avatarUrl, household, friends) {
     currentEditUserId = userId;
 
     // Populate user info
@@ -61,21 +61,29 @@ function showEditForm(userId, username, email, isActive, isAdmin, avatarUrl, hou
     const outForm = document.getElementById('edit-household-out');
     inForm.classList.toggle('hidden', !household);
     outForm.classList.toggle('hidden', !!household);
+    document.getElementById('edit-household-none').classList.add('hidden');
     if (household) {
         document.getElementById('edit-household-name').textContent = 'In ' + household + '.';
         inForm.dataset.confirm = 'Remove ' + username + ' from ' + household + "? Nobody's books are touched.";
     } else {
-        // They can't start a household with themselves
+        // Only friends share a household (households.admin_add): offer the
+        // households their friends own, and new ones with a free friend
         const select = document.getElementById('edit-household-choice');
-        select.querySelectorAll('option[data-user-id]').forEach(option => {
-            option.hidden = option.disabled = option.dataset.userId === String(userId);
+        const mine = new Set(friends);
+        let any = false;
+        select.querySelectorAll('option[data-owner-id]').forEach(option => {
+            const ok = mine.has(Number(option.dataset.ownerId));
+            option.hidden = option.disabled = !ok;
+            any = any || ok;
         });
-        if (select.selectedOptions[0] && select.selectedOptions[0].disabled) {
-            const first = [...select.options].find(o => !o.disabled);
-            if (first) select.value = first.value;
-        }
-        // Nothing to choose (no households, nobody else free): say so
-        outForm.querySelector('button[type=submit]').disabled = ![...select.options].some(o => !o.disabled);
+        select.querySelectorAll('optgroup').forEach(group => {
+            group.hidden = ![...group.querySelectorAll('option')].some(o => !o.disabled);
+        });
+        const first = [...select.options].find(o => !o.disabled);
+        if (first) select.value = first.value;
+        // Nothing to choose: say why instead of an empty list
+        outForm.classList.toggle('hidden', !any);
+        document.getElementById('edit-household-none').classList.toggle('hidden', any);
     }
 
     // Update toggle button styles
@@ -109,7 +117,8 @@ document.addEventListener('DOMContentLoaded', function() {
             e.stopPropagation();
             const d = this.dataset;
             showEditForm(parseInt(d.userId), d.username, d.email, d.isActive === '1',
-                         d.isAdmin === '1', d.avatarUrl, d.household);
+                         d.isAdmin === '1', d.avatarUrl, d.household,
+                         (d.friends || '').split(',').filter(Boolean).map(Number));
         });
     });
 });
@@ -258,8 +267,19 @@ async function removeUserAvatar() {
     }
 }
 
+// Households tab, Start a new household: "With" offers only the chosen
+// owner's free friends (the server checks the pair too)
+function filterHouseholdMates(ownerSelect) {
+    const friends = new Set((ownerSelect.selectedOptions[0].dataset.friends || '').split(','));
+    const mate = document.getElementById('new-household-member');
+    for (const option of mate.options) option.hidden = option.disabled = !friends.has(option.value);
+    const first = [...mate.options].find(o => !o.disabled);
+    if (first) mate.value = first.value;
+}
+
 registerActions({
     openCreateUser: () => openCreateUser(),
+    filterHouseholdMates: select => filterHouseholdMates(select),
     closeUserDialog: () => document.getElementById('user-dialog').close(),
     uploadUserAvatar: (input, event) => uploadUserAvatar(event),
     removeUserAvatar: () => removeUserAvatar(),

@@ -876,12 +876,19 @@
          .page-frame         grids, shelves, bookcases, two-column pages
                              (the item page, Rate & Review), lists of cards
          .page-frame-narrow  one column: the profile, notifications, forms
-                             (add, edit, import), Do I Have This?, admin pages */
+                             (add, edit, import), Do I Have This?, admin pages
+           .frame-widens-xl  with -narrow: 7xl from xl, for a page that turns
+                             two columns there (a friend's or your profile) */
     .page-frame {
         @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
     }
     .page-frame-narrow {
         @apply max-w-4xl mx-auto px-4 sm:px-6 lg:px-8;
+    }
+    /* A narrow page that has two columns from xl (the profile's Overview,
+       Phil 2026-12-19): .page-frame's width there */
+    .page-frame-narrow.frame-widens-xl {
+        @apply xl:max-w-7xl;
     }
 
     /* ---- Cards and buttons ----
@@ -1726,6 +1733,9 @@ html:has(.item3d[open]) { overflow: hidden; }
 /* ---------- Rate & review (templates/rate_review.html) ----------
    The item's heading (above), then the form, a reading width. */
 .review-layout { max-width: 48rem; margin-inline: auto; }
+/* From xl, Rate & Review is two columns like the item page: each fills its own */
+/* (no auto margins there: a grid item with them shrinks to its content) */
+@media (min-width: 1280px) { [data-review-columns] .review-layout { max-width: none; margin-inline: 0; } }
 
 /* ---------- Star rating (templates/rate_review.html) ---------- */
 .rating-group { isolation: isolate; }
@@ -2880,7 +2890,7 @@ html:has(.item3d[open]) { overflow: hidden; }
    No box-shadow focus ring on the cream fields (the inset shadow is one):
    they get an outline in the accent instead. */
 .cab-text { display: none; }
-:root[data-style="shelf"] :is(.cabinet-part, .login-page) {
+:root[data-style="shelf"] :is(.cabinet-part, .auth-page) {
     --run: 10px;                /* the box's depth: the top and right faces */
     --stile: 8px;               /* the frame's sides */
     --brass: 181 146 76;        /* #b5924c */
@@ -3534,18 +3544,20 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
     box-shadow: inset 0 2px 3px rgb(0 0 0 / .3);
 }
 
-/* ---- Sign-in cabinet (Phil, 2026-12-19; login.html) ----
-   Signed out, the site is in the Shelf style, and sign-in is a small
+/* ---- Sign-in cabinet (Phil, 2026-12-19; _auth_cabinet.html: sign in,
+   register, resend verification) ----
+   Signed out, the site is in the Shelf style, and each signed-out form is a small
    card-catalogue cabinet built from the shelf pages' parts (the tokens on
-   .login-page are the catalog cabinet's, above): a catalog card standing
+   .auth-page are the catalog cabinet's, above): a catalog card standing
    in its top with the name typed on it, its foot behind the top face; a
    drawer per field, whose brass label holder is the field (you type on the
-   cream card), with a cup pull; and the foot, Remember me and Sign in (a
-   label holder in the accent). The frame is the wood, the gaps between the
+   cream card), with a cup pull; and the foot, a line or link on the left
+   (Remember me, Sign in instead) and the button (a label holder in the
+   accent). The frame is the wood, the gaps between the
    drawers its dark inside; the top face and right side are drawn as the
    cabinet's are. The id outranks Shelf's form-field rule ("Form fields"). */
-:root[data-style="shelf"] .login-page { --stile: 10px; }
-:root[data-style="shelf"] .login-card {
+:root[data-style="shelf"] .auth-page { --stile: 10px; }
+:root[data-style="shelf"] .auth-card {
     position: relative;
     z-index: 0;
     width: min(100% - 3rem, 19rem);
@@ -3562,15 +3574,15 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
 }
 /* The title in Shelf's walnut heading ink, light mode's, since the card is
    cream in both modes */
-:root[data-style="shelf"] .login-card { --heading-ink: 92 62 38; }
-:root[data-style="shelf"] .login-card h1 { line-height: 2.25rem; }
-:root[data-style="shelf"] .login-card p {
+:root[data-style="shelf"] .auth-card { --heading-ink: 92 62 38; }
+:root[data-style="shelf"] .auth-card h1 { line-height: 2.25rem; }
+:root[data-style="shelf"] .auth-card p {
     margin-top: .9rem;
     color: rgb(var(--card-muted));
     font-family: "Courier Prime", "Courier New", monospace;
     font-size: .875rem;
 }
-:root[data-style="shelf"] #login-cabinet {
+:root[data-style="shelf"] #auth-cabinet {
     position: relative;
     z-index: 1;
     width: min(100% - var(--run), 24rem);
@@ -3584,23 +3596,23 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
     background: color-mix(in srgb, rgb(var(--shelf-front)), black 45%);   /* the inside, between drawers */
     box-shadow: 0 14px 28px rgb(0 0 0 / .45);
 }
-:root[data-style="shelf"] #login-cabinet > * + * { margin-top: 0; }     /* the grid's gap, not space-y */
+:root[data-style="shelf"] #auth-cabinet > * + * { margin-top: 0; }     /* the grid's gap, not space-y */
 /* The top face and the right side, as the catalog cabinet's */
-:root[data-style="shelf"] #login-cabinet::after,
-:root[data-style="shelf"] #login-cabinet::before {
+:root[data-style="shelf"] #auth-cabinet::after,
+:root[data-style="shelf"] #auth-cabinet::before {
     content: '';
     position: absolute;
     pointer-events: none;
     top: calc(-1 * (var(--stile) + var(--run)));
 }
-:root[data-style="shelf"] #login-cabinet::after {
+:root[data-style="shelf"] #auth-cabinet::after {
     left: calc(-1 * var(--stile));
     width: calc(100% + 2 * var(--stile) + var(--run));
     height: var(--run);
     background: linear-gradient(to top, rgb(0 0 0 / var(--lip-shade, .2)), transparent), rgb(var(--case-top, var(--shelf-top)));
     clip-path: polygon(0 100%, var(--run) 0, 100% 0, calc(100% - var(--run)) 100%);
 }
-:root[data-style="shelf"] #login-cabinet::before {
+:root[data-style="shelf"] #auth-cabinet::before {
     left: calc(100% + var(--stile));
     width: var(--run);
     height: calc(100% + 2 * var(--stile) + var(--run));
@@ -3608,7 +3620,7 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
     clip-path: polygon(0 var(--run), 100% 0, 100% calc(100% - var(--run)), 0 100%);
 }
 /* A drawer: its face, the field's name typed on the wood, the holder, the pull */
-:root[data-style="shelf"] #login-cabinet .login-drawer {
+:root[data-style="shelf"] #auth-cabinet .auth-drawer {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3618,18 +3630,18 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
     background: rgb(var(--shelf-front));
     box-shadow: var(--drawer-face);
 }
-:root[data-style="shelf"] #login-cabinet .login-drawer > label,
-:root[data-style="shelf"] #login-cabinet .login-base > label {
+:root[data-style="shelf"] #auth-cabinet .auth-drawer > label,
+:root[data-style="shelf"] #auth-cabinet .auth-base > :is(label, a) {
     color: rgb(var(--shelf-label));
     font-family: "Courier Prime", "Courier New", monospace;
     font-weight: 700;
 }
-:root[data-style="shelf"] #login-cabinet .login-drawer > label {
+:root[data-style="shelf"] #auth-cabinet .auth-drawer > label {
     font-size: .7rem;
     letter-spacing: .18em;
     text-transform: uppercase;
 }
-:root[data-style="shelf"] #login-cabinet .login-drawer > input {
+:root[data-style="shelf"] #auth-cabinet .auth-drawer > input {
     margin-top: 0;
     padding: .45rem .75rem;
     border: 3px solid transparent;
@@ -3640,13 +3652,13 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
     font-family: "Courier Prime", "Courier New", monospace;
     text-align: center;
 }
-:root[data-style="shelf"] #login-cabinet :is(input, button):focus-visible {
+:root[data-style="shelf"] #auth-cabinet :is(input, button):focus-visible {
     outline: 2px solid rgb(var(--acc-l, 121 116 14));
     outline-offset: 2px;
     box-shadow: var(--holder-shadow);
 }
 /* The cup pull: a half-round of brass under the holder (as the drawers') */
-:root[data-style="shelf"] #login-cabinet .login-drawer::after {
+:root[data-style="shelf"] #auth-cabinet .auth-drawer::after {
     content: '';
     width: 28px;
     height: 11px;
@@ -3655,11 +3667,13 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
     box-shadow: 0 2px 2px rgb(0 0 0 / .4);
 }
 /* The foot: Remember me and Sign in on the cabinet's dark inside */
-:root[data-style="shelf"] #login-cabinet .login-base {
+:root[data-style="shelf"] #auth-cabinet .auth-base {
     padding: .5rem .4rem .1rem;
 }
-:root[data-style="shelf"] #login-cabinet .login-base input[type="checkbox"] { accent-color: rgb(var(--brass)); }
-:root[data-style="shelf"] #login-cabinet .login-submit {
+:root[data-style="shelf"] #auth-cabinet .auth-base input[type="checkbox"] { accent-color: rgb(var(--brass)); }
+:root[data-style="shelf"] #auth-cabinet .auth-base > a { font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px; }
+:root[data-style="shelf"] #auth-cabinet .auth-base > a:hover { color: rgb(var(--brass-hi)); }
+:root[data-style="shelf"] #auth-cabinet .auth-submit {
     padding: .35rem 1.1rem;
     border: 3px solid transparent;
     border-radius: 5px;
@@ -3671,10 +3685,10 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
     letter-spacing: .04em;
     transform: none;
 }
-:root[data-style="shelf"] #login-cabinet .login-submit:hover { filter: brightness(1.08); }
-:root[data-style="shelf"] #login-cabinet .login-submit:active { transform: translateY(1px); }
+:root[data-style="shelf"] #auth-cabinet .auth-submit:hover { filter: brightness(1.08); }
+:root[data-style="shelf"] #auth-cabinet .auth-submit:active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
-    :root[data-style="shelf"] .login-card { animation: none; }
+    :root[data-style="shelf"] .auth-card { animation: none; }
 }
 
 /* Form fields: paper, set slightly into the page */

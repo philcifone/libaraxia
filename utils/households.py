@@ -12,8 +12,9 @@ Rules (Phase 4):
   leaves, the longest-standing member takes over. A household left with
   one person is dissolved, since a household of one shares nothing.
 - Admins can still add and remove members directly (admin settings,
-  admin_add): no invite or friendship needed, and a new household starts
-  with two people.
+  admin_add): no invite, but the same link as one (Phil, 2026-12-19: only
+  people who are linked): a member is the owner's friend, and a new
+  household is two friends.
 
 Functions take the caller's connection and leave committing to the caller.
 Errors a user may see are raised as HouseholdError with a safe message.
@@ -207,14 +208,19 @@ def all_households(conn):
 def admin_add(conn, user_id, admin_id, library_id=None, owner_id=None):
     """An admin puts user_id into household `library_id`, or into a new
     household owned by `owner_id` (two people: a household of one shares
-    nothing, see leave()). No invite or friendship needed: admins manage
-    accounts directly (a child's account set up by a parent). Returns the
-    household's id."""
+    nothing, see leave()). No invite needed, but the same link an invite
+    needs: they must be friends with the owner (a new household is two
+    friends). Returns the household's id."""
+    from models import friend_ids
     if membership(conn, user_id):
         raise HouseholdError('They are already in a household. Remove them from it first.')
     if library_id:
-        if not conn.execute('SELECT 1 FROM library_members WHERE library_id = ?', (library_id,)).fetchone():
+        owner = conn.execute("SELECT user_id FROM library_members WHERE library_id = ? AND role = 'owner'",
+                             (library_id,)).fetchone()
+        if not owner:
             raise HouseholdError('That household no longer exists.')
+        if owner['user_id'] not in friend_ids(conn, user_id):
+            raise HouseholdError("They can only join the household of a friend. They aren't friends with its owner.")
     else:
         if not owner_id or owner_id == user_id:
             raise HouseholdError('Choose who shares the new household.')
@@ -222,6 +228,8 @@ def admin_add(conn, user_id, admin_id, library_id=None, owner_id=None):
             raise HouseholdError('User not found.')
         if membership(conn, owner_id):
             raise HouseholdError('The other person is already in a household.')
+        if owner_id not in friend_ids(conn, user_id):
+            raise HouseholdError('A household is for friends: those two aren\'t friends.')
         library_id = (conn.execute('SELECT MAX(library_id) FROM library_members').fetchone()[0] or 0) + 1
         conn.execute('''
             INSERT INTO library_members (library_id, user_id, role, added_by)
