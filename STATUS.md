@@ -18,10 +18,11 @@ Updated 2026-12-19.
   through Phase 16.0g, the Cyberpunk style, the home-screen app (manifest,
   icon, launch splash), bare discs, and VOCAB.md.
 
-## On a branch, not merged
+## Merged, not pushed
 
-- **`showcase-site`**, 4 commits over `main` (2026-12-03 to 12-19, committed
-  2026-12-19). Nothing here is live until it's merged and pushed.
+- **Local `main` = `12bd4a2`**, 5 commits ahead of GitHub (the
+  `showcase-site` branch, merged 2026-12-19). Prod pulls from GitHub, so
+  none of it is live until Phil pushes. Prod never builds or serves `site/`.
   - The showcase site for libaraxia.com in `site/` (Astro): the Library
     Catalog heading and cabinet, the bookcase of samples, item pages with
     the 3D view, the appearance box under the top bar, the Docs drawer
@@ -40,9 +41,8 @@ Updated 2026-12-19.
   `site/public/items/<slug>/` (`front`, `back`, `spine`...; see
   `site/README.md`, "Changing the items").
 - **Story:** the text for the Story drawer, in your own words.
-- **Merge `showcase-site`** when you're happy with it, then push. The push
-  deploys prod once, because `deploy.sh` itself changed; site-only pushes
-  after that skip the restart.
+- **Push `main`** when ready. That push deploys prod once, because
+  `deploy.sh` itself changed; site-only pushes after that skip the restart.
 - **The spec's open questions** (docs/SHOWCASE-SPEC.md section 10): the
   Notes drawer, where to link GitHub, which server hosts libaraxia.com,
   the card wording.
