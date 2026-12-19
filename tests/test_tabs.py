@@ -57,8 +57,8 @@ def test_admins_get_the_admin_tab_with_its_own_tabs(client, people):
     html = client.get('/user/settings').get_data(as_text=True)
     p = panels(html)
     assert list(p) == ['library', 'account', 'admin', 'users', 'households', 'maintenance']
-    assert 'id="user-form-panel"' in p['users']
-    assert 'Shared Library Groups' in p['households']
+    assert 'id="user-dialog"' in p['users']
+    assert 'data-admin-households' in p['households']
     assert 'Orphaned Images' in p['maintenance']
     assert 'admin_settings.js' in html
 

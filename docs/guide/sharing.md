@@ -27,6 +27,7 @@ A household shares one library: everything any member owns is on the household's
 - **Starting one:** invite a friend from their profile with **Invite to your household**. When they accept, you're a household of two, with you as its owner.
 - **Joining:** you accept an invite from the household's owner, who must be your friend.
 - **Leaving:** anyone can leave, at any time, from their profile. If the owner leaves, the longest-standing member takes over.
+- **Set up by an admin:** an admin can put anyone in a household without an invite (a child's account, say): when creating the account, from **Edit** on its row in **Settings → Admin → Users**, or under **Households** there. A new household starts with two people.
 
 Each member keeps their own statuses, ratings, reviews and collections. Sharing the shelf doesn't share your reading history. Members who aren't also friends see each other's books, but not each other's profiles or feeds.
 
@@ -58,4 +59,4 @@ Lending records who has a physical copy:
 
 ## Admins
 
-An admin manages users and households, runs site backups, and cleans up: orphaned images, placeholder covers, unowned books from before items had owners, and duplicate records to merge. An admin can see every library on the server, so give the role only to someone who runs the server anyway.
+An admin manages users and households (**Settings → Admin**: each name opens that person's profile, **New user** and **Edit** open the account's settings), runs site backups, and cleans up: orphaned images, placeholder covers, unowned books from before items had owners, and duplicate records to merge. An admin can see every library on the server, so give the role only to someone who runs the server anyway.

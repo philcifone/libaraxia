@@ -80,4 +80,4 @@ When an item leaves your shelf (sold, given away, worn out), use **Remove from S
 
 ## Making it yours
 
-The sidebar's sliders button shows quick buttons that step through the style, the accent color and the font; the sun or moon beside it switches between light and dark. **Settings → Account → Appearance** has every choice: five styles (Negative Earth, OG, Shelf, Outrun, Cyberpunk), seven accents, and a font for text and another for headings.
+The sidebar's sliders button shows quick buttons that step through the style, the accent color and the font; the sun or moon beside it switches between light and dark. **Settings → Account → Appearance** has every choice: five styles (Negative Earth, OG, Shelf, Outrun, Cyberpunk), seven accents, and a font for text and another for headings. Signed out, the sign-in page is always in the Shelf style.

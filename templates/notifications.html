@@ -1,6 +1,43 @@
 {% extends 'base.html' %}
 {% from '_icons.html' import page_heading %}
 
+{# One pending request (a friend request or a household invite): avatar,
+   who and what, then Accept / Decline. The row wraps (flex-wrap), so on a
+   phone the buttons drop below the text instead of squeezing it into a
+   one-word column. #}
+{% macro request_row(req, message, accept_url, decline_url) -%}
+<div class="flex flex-wrap items-center gap-4 p-4 bg-primary rounded-lg" data-request-row>
+    {% if req.avatar_url|upload_exists %}
+    <img src="{{ url_for('static', filename=req.avatar_url) }}"
+         alt="{{ req.username }}"
+         class="w-16 h-16 avatar object-cover flex-shrink-0">
+    {% else %}
+    <div class="w-16 h-16 avatar bg-accent flex items-center justify-center text-on-accent text-2xl font-semibold flex-shrink-0">
+        {{ req.username[0].upper() }}
+    </div>
+    {% endif %}
+    <div class="flex-1 min-w-0">
+        <p class="text-content-primary font-semibold text-lg">{{ req.username }}</p>
+        <p class="text-content-secondary text-sm">{{ message }}</p>
+        <p class="text-content-secondary text-xs mt-1">{{ req.created_at }}</p>
+    </div>
+    <div class="flex gap-3 flex-shrink-0">
+        <form method="POST" action="{{ accept_url }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="px-6 py-2 bg-accent hover:bg-accent-hover text-on-accent rounded-lg font-medium btn">
+                Accept
+            </button>
+        </form>
+        <form method="POST" action="{{ decline_url }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="px-6 py-2 bg-primary-hover hover:bg-content-secondary/20 text-content-secondary rounded-lg font-medium btn btn-outline">
+                Decline
+            </button>
+        </form>
+    </div>
+</div>
+{%- endmacro %}
+
 {% block title %}Notifications{% endblock %}
 {% block body_class %}bg-primary dark:bg-primary light:bg-primary-light min-h-screen{% endblock %}
 
@@ -20,41 +57,9 @@
             </h2>
             <div class="space-y-4">
                 {% for request in friend_requests %}
-                <div class="flex items-center gap-4 p-4 bg-primary rounded-lg">
-                    <!-- Avatar (Circle) -->
-                    {% if request.avatar_url|upload_exists %}
-                    <img src="{{ url_for('static', filename=request.avatar_url) }}"
-                         alt="{{ request.username }}"
-                         class="w-16 h-16 avatar object-cover flex-shrink-0">
-                    {% else %}
-                    <div class="w-16 h-16 avatar bg-accent flex items-center justify-center text-on-accent text-2xl font-semibold flex-shrink-0">
-                        {{ request.username[0].upper() }}
-                    </div>
-                    {% endif %}
-
-                    <!-- User Info -->
-                    <div class="flex-1 min-w-0">
-                        <p class="text-content-primary font-semibold text-lg">{{ request.username }}</p>
-                        <p class="text-content-secondary text-sm">Sent you a friend request</p>
-                        <p class="text-content-secondary text-xs mt-1">{{ request.created_at }}</p>
-                    </div>
-
-                    <!-- Actions -->
-                    <div class="flex gap-3 flex-shrink-0">
-                        <form method="POST" action="{{ url_for('friends.accept_request', request_id=request.id) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="px-6 py-2 bg-accent hover:bg-accent-hover text-on-accent rounded-lg font-medium btn">
-                                Accept
-                            </button>
-                        </form>
-                        <form method="POST" action="{{ url_for('friends.decline_request', request_id=request.id) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="px-6 py-2 bg-primary-hover hover:bg-content-secondary/20 text-content-secondary rounded-lg font-medium btn btn-outline">
-                                Decline
-                            </button>
-                        </form>
-                    </div>
-                </div>
+                {{ request_row(request, 'Sent you a friend request',
+                               url_for('friends.accept_request', request_id=request.id),
+                               url_for('friends.decline_request', request_id=request.id)) }}
                 {% endfor %}
             </div>
         </section>
@@ -66,36 +71,9 @@
             <h2 class="text-xl font-display text-content-primary mb-4">Household Invites</h2>
             <div class="space-y-4">
                 {% for invite in household_invites %}
-                <div class="flex flex-wrap items-center gap-4 p-4 bg-primary rounded-lg">
-                    {% if invite.avatar_url|upload_exists %}
-                    <img src="{{ url_for('static', filename=invite.avatar_url) }}"
-                         alt="{{ invite.username }}"
-                         class="w-16 h-16 avatar object-cover flex-shrink-0">
-                    {% else %}
-                    <div class="w-16 h-16 avatar bg-accent flex items-center justify-center text-on-accent text-2xl font-semibold flex-shrink-0">
-                        {{ invite.username[0].upper() }}
-                    </div>
-                    {% endif %}
-                    <div class="flex-1 min-w-0">
-                        <p class="text-content-primary font-semibold text-lg">{{ invite.username }}</p>
-                        <p class="text-content-secondary text-sm">Invited you to their household: you'd see each other's books on the Household shelves, and could hand books to each other.</p>
-                        <p class="text-content-secondary text-xs mt-1">{{ invite.created_at }}</p>
-                    </div>
-                    <div class="flex gap-3 flex-shrink-0">
-                        <form method="POST" action="{{ url_for('user.household_accept', invite_id=invite.id) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="px-6 py-2 bg-accent hover:bg-accent-hover text-on-accent rounded-lg font-medium btn">
-                                Accept
-                            </button>
-                        </form>
-                        <form method="POST" action="{{ url_for('user.household_decline', invite_id=invite.id) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="px-6 py-2 bg-primary-hover hover:bg-content-secondary/20 text-content-secondary rounded-lg font-medium btn btn-outline">
-                                Decline
-                            </button>
-                        </form>
-                    </div>
-                </div>
+                {{ request_row(invite, "Invited you to their household: you'd see each other's books on the Household shelves, and could hand books to each other.",
+                               url_for('user.household_accept', invite_id=invite.id),
+                               url_for('user.household_decline', invite_id=invite.id)) }}
                 {% endfor %}
             </div>
         </section>

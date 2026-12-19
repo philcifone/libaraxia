@@ -37,7 +37,7 @@ from blueprints.loans import loans_blueprint
 from blueprints.audiobookshelf import abs_blueprint
 from blueprints.merge import merge_blueprint
 from config import DevelopmentConfig, ProductionConfig
-from models import User, DEFAULT_THEME_STYLE, DEFAULT_THEME_MODE, THEME_STYLES, THEME_MODES, ACCENTS, DEFAULT_ACCENT, FONTS, HEADING_FONTS, DEFAULT_FONT, PALETTES, DEFAULT_PALETTE
+from models import User, SIGNED_OUT_THEME_STYLE, DEFAULT_THEME_MODE, THEME_STYLES, THEME_MODES, ACCENTS, DEFAULT_ACCENT, FONTS, HEADING_FONTS, DEFAULT_FONT, PALETTES, DEFAULT_PALETTE
 from utils.rate_limiting import limiter
 
 def create_app():
@@ -485,7 +485,7 @@ def create_app():
         user = _current_user
         signed_in = getattr(user, 'is_authenticated', False)
         return {
-            'theme_style': user.theme_style if signed_in else DEFAULT_THEME_STYLE,
+            'theme_style': user.theme_style if signed_in else SIGNED_OUT_THEME_STYLE,
             'theme_mode': user.theme_mode if signed_in else DEFAULT_THEME_MODE,
             'theme_styles': THEME_STYLES,
             'theme_accent': user.accent if signed_in else DEFAULT_ACCENT,

@@ -11,7 +11,9 @@ Rules (Phase 4):
 - Only the owner can remove a member; anyone can leave. When the owner
   leaves, the longest-standing member takes over. A household left with
   one person is dissolved, since a household of one shares nothing.
-- Admins can still add and remove members directly (admin settings).
+- Admins can still add and remove members directly (admin settings,
+  admin_add): no invite or friendship needed, and a new household starts
+  with two people.
 
 Functions take the caller's connection and leave committing to the caller.
 Errors a user may see are raised as HouseholdError with a safe message.
@@ -175,3 +177,75 @@ def member_choice(conn, user_id, requested=()):
     if chosen:
         return others, [user_id, *chosen], chosen
     return others, everyone, []
+
+
+def all_households(conn):
+    """Every household for the admin pages, as dicts: id, owner (username),
+    owner_id, members (rows: user_id, username, avatar_url, role,
+    added_by_username), owner first, then by when they joined. Sorted by
+    owner name, so the list reads "Amanda's household", "phil's household"."""
+    rows = conn.execute('''
+        SELECT lm.library_id, lm.user_id, lm.role, u.username, u.avatar_url,
+               adder.username AS added_by_username
+        FROM library_members lm
+        JOIN users u ON u.id = lm.user_id
+        LEFT JOIN users adder ON adder.id = lm.added_by
+        ORDER BY lm.library_id, lm.role = 'owner' DESC, lm.added_at, lm.id
+    ''').fetchall()
+    found = {}
+    for r in rows:
+        h = found.setdefault(r['library_id'], {'id': r['library_id'], 'owner': None,
+                                               'owner_id': None, 'members': []})
+        if r['role'] == 'owner':
+            h['owner'], h['owner_id'] = r['username'], r['user_id']
+        h['members'].append(dict(r))
+    for h in found.values():          # every household has an owner; be safe if not
+        h['owner'] = h['owner'] or h['members'][0]['username']
+    return sorted(found.values(), key=lambda h: h['owner'].lower())
+
+
+def admin_add(conn, user_id, admin_id, library_id=None, owner_id=None):
+    """An admin puts user_id into household `library_id`, or into a new
+    household owned by `owner_id` (two people: a household of one shares
+    nothing, see leave()). No invite or friendship needed: admins manage
+    accounts directly (a child's account set up by a parent). Returns the
+    household's id."""
+    if membership(conn, user_id):
+        raise HouseholdError('They are already in a household. Remove them from it first.')
+    if library_id:
+        if not conn.execute('SELECT 1 FROM library_members WHERE library_id = ?', (library_id,)).fetchone():
+            raise HouseholdError('That household no longer exists.')
+    else:
+        if not owner_id or owner_id == user_id:
+            raise HouseholdError('Choose who shares the new household.')
+        if not conn.execute('SELECT 1 FROM users WHERE id = ?', (owner_id,)).fetchone():
+            raise HouseholdError('User not found.')
+        if membership(conn, owner_id):
+            raise HouseholdError('The other person is already in a household.')
+        library_id = (conn.execute('SELECT MAX(library_id) FROM library_members').fetchone()[0] or 0) + 1
+        conn.execute('''
+            INSERT INTO library_members (library_id, user_id, role, added_by)
+            VALUES (?, ?, 'owner', ?)
+        ''', (library_id, owner_id, admin_id))
+        conn.execute('DELETE FROM household_invites WHERE invitee_id = ?', (owner_id,))
+    conn.execute('''
+        INSERT INTO library_members (library_id, user_id, role, added_by)
+        VALUES (?, ?, 'member', ?)
+    ''', (library_id, user_id, admin_id))
+    # Any invites they had are moot now that they're in a household
+    conn.execute('DELETE FROM household_invites WHERE invitee_id = ?', (user_id,))
+    return library_id
+
+
+def parse_choice(value):
+    """The admin forms' household select: "lib-<id>" (join that household)
+    or "new-<user id>" (a new household owned by that user). Returns
+    (library_id, owner_id); (None, None) for no choice or anything else."""
+    kind, _, num = (value or '').partition('-')
+    if not num.isdigit():
+        return None, None
+    if kind == 'lib':
+        return int(num), None
+    if kind == 'new':
+        return None, int(num)
+    return None, None

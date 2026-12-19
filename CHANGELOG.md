@@ -4,6 +4,7 @@ What changed in Libaraxia, newest first: what you can do, not how it was built. 
 
 ## 2026
 
+- **2026-12-19** Admins can put anyone in a household directly, including when creating their account; New user and Edit open as a dialog, and each name opens its profile. The sign-in page is a small catalog cabinet. On a wide screen an item's page shows its card and your info side by side.
 - **2026-11-26** Bare discs: a CD or DVD with no case shows as a disc, and turns in 3D as one.
 - **2026-11-22** Add Libaraxia to a phone's home screen, with its own icon and a launch screen.
 - **2026-11-20** Merge two records of the same item into one, with a choice wherever they differ, and undo.

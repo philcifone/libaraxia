@@ -1441,6 +1441,28 @@ def test_notifications_card_has_no_heading_of_its_own(client, db, people):
     assert '<h2' not in card and 'Recent Activity' not in card
 
 
+def test_friend_requests_and_household_invites_share_one_wrapping_row(client, db, people):
+    """Phil, 2026-12-11: on a phone a friend request's text was squeezed into
+    a one-word column beside Accept / Decline, which the household invite
+    row didn't do (it wraps, so the buttons drop below). Both are now one
+    macro (request_row) with flex-wrap, each posting to its own routes."""
+    from conftest import add_user
+    alice, carol = people['alice'], people['carol']
+    dave = add_user(db, 'dave')
+    request_id = db.execute("INSERT INTO friend_requests (sender_id, receiver_id, status) "
+                            "VALUES (?, ?, 'pending')", (dave, alice)).lastrowid
+    invite_id = db.execute("INSERT INTO household_invites (inviter_id, invitee_id) VALUES (?, ?)",
+                           (carol, alice)).lastrowid
+    db.commit()
+    login(client, 'alice')
+    page = client.get('/friends/notifications_page').get_data(as_text=True)
+    rows = re.findall(r'<div class="([^"]*)" data-request-row>', page)
+    assert len(rows) == 2 and all('flex-wrap' in r.split() for r in rows)
+    for url in (f'/friends/accept/{request_id}', f'/friends/decline/{request_id}',
+                f'/user/household/accept/{invite_id}', f'/user/household/decline/{invite_id}'):
+        assert f'action="{url}"' in page, url
+
+
 def test_add_page_keeps_a_draft_and_crop_blocks_zoom():
     """Phil, 2026-11-14: a reload wiped a half-entered movie, and the crop
     zoomed in while a corner was dragged. The add form keeps a draft

@@ -24,6 +24,7 @@ python3 manage.py --db /tmp/x.db migrate  # any other file
 systemctl --user restart libaraxia-dev   # THE dev server: https://192.168.1.239:5000, dev/dev.db, migrates on start
 npm run build:css                         # after adding Tailwind classes; input is static/styles.css, output.css is committed
 pytest                                    # about a second; CI runs it on every push/PR to main (Python 3.12)
+pytest -m browser                         # opt-in: nothing overflows its box, every page/style/width in Chromium (tests/test_overflow.py), minutes
 ```
 
 **Showcase site** (`site/`, Astro, for libaraxia.com): builds from `static/` (an allowlist in `site/src/lib/repo.mjs`), `docs/guide/` and `CHANGELOG.md`, so a change to a user-visible feature, setup or access rule updates its guide page (and a dated `CHANGELOG.md` line) in the same commit. Its dev server: `cd site && npx astro dev --background`, http://192.168.1.239:4327. A `site/`-only push doesn't restart prod. Spec: docs/SHOWCASE-SPEC.md.

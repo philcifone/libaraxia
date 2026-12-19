@@ -1,4 +1,4 @@
-// Admin settings (templates/admin_settings.html): the create/edit user form,
+// Admin settings (templates/_admin_settings.html): the New user / Edit dialog,
 // avatars, and opening the deactivate/delete dialog.
 
 'use strict';
@@ -6,23 +6,27 @@
 // Store current editing user ID globally
 let currentEditUserId = null;
 
-// Switch to edit user form
-function showEditForm(userId, username, email, isActive, isAdmin, avatarUrl) {
-    console.log('Showing edit form for', username);
+// The one dialog (#user-dialog) shows either the create form or the edit
+// form: New user in the table's heading row opens the first, a row's Edit
+// the second (Phil, 2026-12-19: neither sits on the page any more).
+function userDialog(mode, title) {
+    const dialog = document.getElementById('user-dialog');
+    document.getElementById('form-title').textContent = title;
+    document.getElementById('create-user-form').classList.toggle('hidden', mode !== 'create');
+    document.getElementById('edit-user-form').classList.toggle('hidden', mode !== 'edit');
+    if (!dialog.open) dialog.showModal();
+}
+
+function openCreateUser() {
+    currentEditUserId = null;
+    document.getElementById('create-user-form').reset();
+    userDialog('create', 'New user');
+    document.getElementById('new-user-username').focus();
+}
+
+// Fill the edit form with the user in a table row's Edit button, and open it
+function showEditForm(userId, username, email, isActive, isAdmin, avatarUrl, household) {
     currentEditUserId = userId;
-
-    // Update the panel title
-    document.getElementById('form-title').textContent = 'Edit User: ' + username;
-
-    // Show cancel button
-    document.getElementById('cancel-edit-btn').classList.remove('hidden');
-
-    // Hide create form
-    document.getElementById('create-user-form').classList.add('hidden');
-
-    // Show edit form
-    const editForm = document.getElementById('edit-user-form');
-    editForm.classList.remove('hidden');
 
     // Populate user info
     const avatarImg = document.getElementById('edit-avatar-img');
@@ -47,11 +51,32 @@ function showEditForm(userId, username, email, isActive, isAdmin, avatarUrl) {
     document.getElementById('edit-email-display').textContent = email;
 
     // Set all hidden user IDs
-    document.getElementById('edit-user-id-email').value = userId;
-    document.getElementById('edit-user-id-password').value = userId;
-    document.getElementById('edit-user-id-admin').value = userId;
-    document.getElementById('edit-user-id-active').value = userId;
+    for (const id of ['email', 'password', 'admin', 'active', 'household-in', 'household-out']) {
+        document.getElementById('edit-user-id-' + id).value = userId;
+    }
     document.getElementById('remove-user-btn').dataset.userId = userId;
+
+    // Household: in one (name it, offer Remove) or not (offer Add to)
+    const inForm = document.getElementById('edit-household-in');
+    const outForm = document.getElementById('edit-household-out');
+    inForm.classList.toggle('hidden', !household);
+    outForm.classList.toggle('hidden', !!household);
+    if (household) {
+        document.getElementById('edit-household-name').textContent = 'In ' + household + '.';
+        inForm.dataset.confirm = 'Remove ' + username + ' from ' + household + "? Nobody's books are touched.";
+    } else {
+        // They can't start a household with themselves
+        const select = document.getElementById('edit-household-choice');
+        select.querySelectorAll('option[data-user-id]').forEach(option => {
+            option.hidden = option.disabled = option.dataset.userId === String(userId);
+        });
+        if (select.selectedOptions[0] && select.selectedOptions[0].disabled) {
+            const first = [...select.options].find(o => !o.disabled);
+            if (first) select.value = first.value;
+        }
+        // Nothing to choose (no households, nobody else free): say so
+        outForm.querySelector('button[type=submit]').disabled = ![...select.options].some(o => !o.disabled);
+    }
 
     // Update toggle button styles
     const adminBtn = document.getElementById('admin-toggle-btn');
@@ -73,56 +98,20 @@ function showEditForm(userId, username, email, isActive, isAdmin, avatarUrl) {
         activeBtn.className = 'w-full px-4 py-2 bg-accent hover:bg-accent-hover text-on-accent rounded-lg btn';
     }
 
-    // Scroll to the form panel smoothly
-    document.getElementById('user-form-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-// Reset back to create user form
-function resetToCreateForm() {
-    console.log('Resetting to create form');
-
-    // Update the panel title
-    document.getElementById('form-title').textContent = 'Create New User';
-
-    // Hide cancel button
-    document.getElementById('cancel-edit-btn').classList.add('hidden');
-
-    // Show create form
-    document.getElementById('create-user-form').classList.remove('hidden');
-
-    // Hide edit form
-    document.getElementById('edit-user-form').classList.add('hidden');
-
-    // Clear create form inputs
-    document.getElementById('create-user-form').reset();
+    userDialog('edit', 'Edit ' + username);
 }
 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('Initializing admin user management');
-
-    // Add click handlers to all edit buttons
-    const editButtons = document.querySelectorAll('.edit-user-btn');
-    console.log('Found', editButtons.length, 'edit buttons');
-
-    editButtons.forEach(function(btn) {
+    document.querySelectorAll('.edit-user-btn').forEach(function(btn) {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            console.log('Edit button clicked for user:', this.dataset.username);
-
-            const userId = parseInt(this.dataset.userId);
-            const username = this.dataset.username;
-            const email = this.dataset.email;
-            const isActive = parseInt(this.dataset.isActive) === 1;
-            const isAdmin = parseInt(this.dataset.isAdmin) === 1;
-            const avatarUrl = this.dataset.avatarUrl;
-
-            showEditForm(userId, username, email, isActive, isAdmin, avatarUrl);
+            const d = this.dataset;
+            showEditForm(parseInt(d.userId), d.username, d.email, d.isActive === '1',
+                         d.isAdmin === '1', d.avatarUrl, d.household);
         });
     });
-
-    console.log('Admin user management initialized successfully');
 });
 
 // Upload avatar for user being edited
@@ -270,7 +259,8 @@ async function removeUserAvatar() {
 }
 
 registerActions({
-    resetToCreateForm: () => resetToCreateForm(),
+    openCreateUser: () => openCreateUser(),
+    closeUserDialog: () => document.getElementById('user-dialog').close(),
     uploadUserAvatar: (input, event) => uploadUserAvatar(event),
     removeUserAvatar: () => removeUserAvatar(),
     // The button's data-user-id is set by showEditForm. openAccountRemoval is in script.js.

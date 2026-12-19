@@ -730,6 +730,9 @@ document.addEventListener('DOMContentLoaded', () => {
 // subtitle, which has its own size) wraps to MAX_TITLE_LINES or fewer.
 // Most titles never leave text-4xl. getClientRects() on an inline span
 // returns one rect per line box, so it counts the rendered lines directly.
+// A single long word ("Fountainhead" on a phone) can't wrap at all and runs
+// out of the heading's box instead, so a line wider than the heading also
+// steps down; at the smallest size such a word breaks (break-words).
 const TITLE_SIZES = ['text-4xl', 'text-3xl', 'text-2xl'];
 const MAX_TITLE_LINES = 3;
 
@@ -737,12 +740,18 @@ function fitTitle() {
     const heading = document.querySelector('[data-fit-title]');
     const text = heading && heading.querySelector('[data-fit-title-text]');
     if (!text) return;
+    heading.classList.remove('break-words');
     for (const size of TITLE_SIZES) {
         heading.classList.remove(...TITLE_SIZES);
         heading.classList.add(size);
-        if (text.getClientRects().length <= MAX_TITLE_LINES) return;
+        const lines = [...text.getClientRects()];
+        const right = heading.getBoundingClientRect().right;
+        const fits = lines.every(r => r.right <= right + 1);
+        if (lines.length <= MAX_TITLE_LINES && fits) return;
     }
-    // Still over at the smallest size: leave it there rather than shrink further.
+    // Still over at the smallest size: leave it there rather than shrink
+    // further, and let a word too long for the line break.
+    heading.classList.add('break-words');
 }
 
 // common.js loads in <head>: fit once the page has parsed

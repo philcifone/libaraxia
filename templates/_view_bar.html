@@ -58,7 +58,7 @@
             {% endfor %}
             <label for="sort_by" class="sr-only sm:not-sr-only text-sm text-content-secondary">Sort</label>
             <select name="sort_by" id="sort_by" data-change="submitSortForm"
-                    class="flex-1 sm:flex-none min-w-0 bg-primary-bg text-content-primary rounded-lg border border-rule-strong px-2 py-1.5 text-sm
+                    class="flex-1 sm:flex-initial min-w-0 bg-primary-bg text-content-primary rounded-lg border border-rule-strong px-2 py-1.5 text-sm
                            focus:ring-2 focus:ring-accent focus:border-transparent">
                 {% if collected_sort %}
                 <option value="collected" {% if sort_by == 'collected' %}selected{% endif %}>Date added here</option>
@@ -68,7 +68,7 @@
                 {% endfor %}
             </select>
             <select name="sort_order" id="sort_order" aria-label="Sort direction" data-change="submitSortForm"
-                    class="flex-1 sm:flex-none min-w-0 bg-primary-bg text-content-primary rounded-lg border border-rule-strong px-2 py-1.5 text-sm
+                    class="flex-1 sm:flex-initial min-w-0 bg-primary-bg text-content-primary rounded-lg border border-rule-strong px-2 py-1.5 text-sm
                            focus:ring-2 focus:ring-accent focus:border-transparent">
                 <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>{{ asc_label }}</option>
                 <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>{{ desc_label }}</option>

@@ -2880,7 +2880,7 @@ html:has(.item3d[open]) { overflow: hidden; }
    No box-shadow focus ring on the cream fields (the inset shadow is one):
    they get an outline in the accent instead. */
 .cab-text { display: none; }
-:root[data-style="shelf"] .cabinet-part {
+:root[data-style="shelf"] :is(.cabinet-part, .login-page) {
     --run: 10px;                /* the box's depth: the top and right faces */
     --stile: 8px;               /* the frame's sides */
     --brass: 181 146 76;        /* #b5924c */
@@ -2898,11 +2898,16 @@ html:has(.item3d[open]) { overflow: hidden; }
 }
 /* On a desktop the cabinet is a small piece of furniture, centred: about
    half the shelf's width (Phil, 2026-11-18), never so narrow the bottom
-   row wraps. --cab-w is the cabinet's width; the parts in their own
+   row overflows. 49rem holds the widest bottom row (Movies sorted by
+   Runtime, "Shortest first": sort label, both selects, the view switch,
+   Batch, Filters; measured at about 770px). Narrower than that (a tablet,
+   where the cabinet is the page's width) the sort selects shrink and clip
+   their text instead (_view_bar.html, sm:flex-initial min-w-0), and
+   tests/test_overflow.py checks nothing sticks out. --cab-w is the cabinet's width; the parts in their own
    .page-frame (tabs, search, slips) add the frame's 2rem gutters, and the
    view bar (inside the grid's frame) centres itself in the shelf. */
 @media (min-width: 1024px) {
-    :root[data-style="shelf"] { --cab-w: max(42rem, calc((min(100vw, 80rem) - 4rem) / 2)); }
+    :root[data-style="shelf"] { --cab-w: max(49rem, calc((min(100vw, 80rem) - 4rem) / 2)); }
     :root[data-style="shelf"] .page-frame.cabinet-part { max-width: calc(var(--cab-w) + 4rem); }
     /* A cabinet inside the page's frame (every tab row but the shelf
        pages', and the wishlist's filter band under its drawers): the same
@@ -3072,11 +3077,15 @@ html:has(.item3d[open]) { overflow: hidden; }
 @media (max-width: 639px) {
     :root[data-style="shelf"] .cabinet-drawers .tab { min-width: 0; }
     /* ...and a label too long for a narrow drawer breaks onto two lines
-       rather than standing out of it */
+       rather than standing out of it. One word can't break ("Maintenance"
+       in Admin's three drawers at 390px), so the type also scales with the
+       screen, never above its .75rem. */
     :root[data-style="shelf"] .cabinet-drawers .tab > span {
         max-width: calc(100% - .5rem);
         padding-inline: .3rem;
         white-space: normal;
+        font-size: min(.75rem, 2.8vw);
+        letter-spacing: 0;
     }
 }
 /* The cup pull: a half-round of brass under the holder */
@@ -3523,6 +3532,149 @@ html:root:is([data-style="outrun"], [data-style="cyberpunk"]) { --tab-recess: rg
 :root[data-style="shelf"] .new-collection[open] > summary.chip {
     background-image: linear-gradient(to bottom, rgb(0 0 0 / .1), rgb(255 255 255 / .04));
     box-shadow: inset 0 2px 3px rgb(0 0 0 / .3);
+}
+
+/* ---- Sign-in cabinet (Phil, 2026-12-19; login.html) ----
+   Signed out, the site is in the Shelf style, and sign-in is a small
+   card-catalogue cabinet built from the shelf pages' parts (the tokens on
+   .login-page are the catalog cabinet's, above): a catalog card standing
+   in its top with the name typed on it, its foot behind the top face; a
+   drawer per field, whose brass label holder is the field (you type on the
+   cream card), with a cup pull; and the foot, Remember me and Sign in (a
+   label holder in the accent). The frame is the wood, the gaps between the
+   drawers its dark inside; the top face and right side are drawn as the
+   cabinet's are. The id outranks Shelf's form-field rule ("Form fields"). */
+:root[data-style="shelf"] .login-page { --stile: 10px; }
+:root[data-style="shelf"] .login-card {
+    position: relative;
+    z-index: 0;
+    width: min(100% - 3rem, 19rem);
+    /* its foot stands down behind the cabinet's top face and rail */
+    margin-bottom: calc(-1 * (var(--run) + var(--stile) + 1.25rem));
+    padding: 1rem 1.25rem calc(1.25rem + var(--run) + var(--stile) + 1rem);
+    border-radius: 2px;
+    background:
+        linear-gradient(rgb(200 60 50 / .55), rgb(200 60 50 / .55)) 0 3.6rem / 100% 1px no-repeat,   /* the red rule */
+        rgb(var(--label-card));
+    color: rgb(var(--card-ink));
+    box-shadow: 0 -1px 2px rgb(0 0 0 / .2), 0 6px 14px rgb(0 0 0 / .35);
+    animation: card-rise .35s ease-out .1s backwards;
+}
+/* The title in Shelf's walnut heading ink, light mode's, since the card is
+   cream in both modes */
+:root[data-style="shelf"] .login-card { --heading-ink: 92 62 38; }
+:root[data-style="shelf"] .login-card h1 { line-height: 2.25rem; }
+:root[data-style="shelf"] .login-card p {
+    margin-top: .9rem;
+    color: rgb(var(--card-muted));
+    font-family: "Courier Prime", "Courier New", monospace;
+    font-size: .875rem;
+}
+:root[data-style="shelf"] #login-cabinet {
+    position: relative;
+    z-index: 1;
+    width: min(100% - var(--run), 24rem);
+    margin-top: 0;
+    margin-right: var(--run);       /* room for the right side */
+    padding: .5rem;
+    display: grid;
+    gap: .5rem;
+    border: var(--stile) solid rgb(var(--shelf-front));
+    border-radius: 0;
+    background: color-mix(in srgb, rgb(var(--shelf-front)), black 45%);   /* the inside, between drawers */
+    box-shadow: 0 14px 28px rgb(0 0 0 / .45);
+}
+:root[data-style="shelf"] #login-cabinet > * + * { margin-top: 0; }     /* the grid's gap, not space-y */
+/* The top face and the right side, as the catalog cabinet's */
+:root[data-style="shelf"] #login-cabinet::after,
+:root[data-style="shelf"] #login-cabinet::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    top: calc(-1 * (var(--stile) + var(--run)));
+}
+:root[data-style="shelf"] #login-cabinet::after {
+    left: calc(-1 * var(--stile));
+    width: calc(100% + 2 * var(--stile) + var(--run));
+    height: var(--run);
+    background: linear-gradient(to top, rgb(0 0 0 / var(--lip-shade, .2)), transparent), rgb(var(--case-top, var(--shelf-top)));
+    clip-path: polygon(0 100%, var(--run) 0, 100% 0, calc(100% - var(--run)) 100%);
+}
+:root[data-style="shelf"] #login-cabinet::before {
+    left: calc(100% + var(--stile));
+    width: var(--run);
+    height: calc(100% + 2 * var(--stile) + var(--run));
+    background: rgb(var(--case-side, var(--shelf-side)));
+    clip-path: polygon(0 var(--run), 100% 0, 100% calc(100% - var(--run)), 0 100%);
+}
+/* A drawer: its face, the field's name typed on the wood, the holder, the pull */
+:root[data-style="shelf"] #login-cabinet .login-drawer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .4rem;
+    padding: .55rem .9rem .5rem;
+    border-radius: 2px;
+    background: rgb(var(--shelf-front));
+    box-shadow: var(--drawer-face);
+}
+:root[data-style="shelf"] #login-cabinet .login-drawer > label,
+:root[data-style="shelf"] #login-cabinet .login-base > label {
+    color: rgb(var(--shelf-label));
+    font-family: "Courier Prime", "Courier New", monospace;
+    font-weight: 700;
+}
+:root[data-style="shelf"] #login-cabinet .login-drawer > label {
+    font-size: .7rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+}
+:root[data-style="shelf"] #login-cabinet .login-drawer > input {
+    margin-top: 0;
+    padding: .45rem .75rem;
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: var(--holder-card), var(--holder-rim);
+    box-shadow: var(--holder-shadow);
+    color: rgb(var(--card-ink));
+    font-family: "Courier Prime", "Courier New", monospace;
+    text-align: center;
+}
+:root[data-style="shelf"] #login-cabinet :is(input, button):focus-visible {
+    outline: 2px solid rgb(var(--acc-l, 121 116 14));
+    outline-offset: 2px;
+    box-shadow: var(--holder-shadow);
+}
+/* The cup pull: a half-round of brass under the holder (as the drawers') */
+:root[data-style="shelf"] #login-cabinet .login-drawer::after {
+    content: '';
+    width: 28px;
+    height: 11px;
+    border-radius: 0 0 14px 14px;
+    background: linear-gradient(to bottom, rgb(var(--brass-lo)), rgb(var(--brass-hi)) 55%, rgb(var(--brass)));
+    box-shadow: 0 2px 2px rgb(0 0 0 / .4);
+}
+/* The foot: Remember me and Sign in on the cabinet's dark inside */
+:root[data-style="shelf"] #login-cabinet .login-base {
+    padding: .5rem .4rem .1rem;
+}
+:root[data-style="shelf"] #login-cabinet .login-base input[type="checkbox"] { accent-color: rgb(var(--brass)); }
+:root[data-style="shelf"] #login-cabinet .login-submit {
+    padding: .35rem 1.1rem;
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: linear-gradient(rgb(var(--acc-l, 121 116 14)), rgb(var(--acc-l, 121 116 14))) padding-box, var(--holder-rim);
+    box-shadow: var(--holder-shadow), 0 2px 3px rgb(0 0 0 / .35);
+    color: rgb(var(--label-card));
+    font-family: "Courier Prime", "Courier New", monospace;
+    font-weight: 700;
+    letter-spacing: .04em;
+    transform: none;
+}
+:root[data-style="shelf"] #login-cabinet .login-submit:hover { filter: brightness(1.08); }
+:root[data-style="shelf"] #login-cabinet .login-submit:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+    :root[data-style="shelf"] .login-card { animation: none; }
 }
 
 /* Form fields: paper, set slightly into the page */

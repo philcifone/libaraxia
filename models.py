@@ -70,6 +70,9 @@ THEME_STYLES = {'house': 'Negative Earth', 'classic': 'OG', 'outrun': 'Outrun',
                 'cyberpunk': 'Cyberpunk', 'shelf': 'Shelf'}
 THEME_MODES = {'system': 'System', 'light': 'Light', 'dark': 'Dark'}
 DEFAULT_THEME_STYLE = 'house'
+# Signed out (sign-in, register, verification) the site is in Shelf, the
+# main style now (Phil, 2026-12-19); no cookie remembers anyone's choice.
+SIGNED_OUT_THEME_STYLE = 'shelf'
 DEFAULT_THEME_MODE = 'system'
 # Accent colours (8B.5), Gruvbox: each has a light and a dark shade in
 # static/styles.css ([data-accent]). Both styles; Classic uses the dark shades.

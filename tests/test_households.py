@@ -172,3 +172,78 @@ def test_member_row_label_per_section(client, db, people):
     for url, word in (('/books/shared', 'books'), ('/videos/shared', 'movies and TV'), ('/records/shared', 'music')):
         html = client.get(url).get_data(as_text=True)
         assert f'Your shared {word} with</p>' in html
+
+
+# --- admins (Phil, 2026-12-19: setting up a child's account) ---------------
+
+def household_of(db, user_id):
+    row = db.execute('SELECT library_id FROM library_members WHERE user_id = ?', (user_id,)).fetchone()
+    return row[0] if row else None
+
+
+def test_admin_creates_a_user_straight_into_a_household(client, db, people):
+    login(client, 'alice')
+    home = household_of(db, people['alice'])
+    r = client.post('/admin/create_user', data={'username': 'june', 'email': 'june@example.test',
+                                                 'password': 'secret-pw', 'household': f'lib-{home}'})
+    june = scalar(db, "SELECT id FROM users WHERE username = 'june'")
+    assert r.status_code == 302 and household_of(db, june) == home and role(db, june) == 'member'
+    # No household chosen: just the account
+    client.post('/admin/create_user', data={'username': 'kim', 'email': 'kim@example.test',
+                                            'password': 'secret-pw', 'household': ''})
+    assert household_of(db, scalar(db, "SELECT id FROM users WHERE username = 'kim'")) is None
+
+
+def test_a_refused_household_leaves_no_half_made_user(client, db, people):
+    login(client, 'alice')
+    client.post('/admin/create_user', data={'username': 'june', 'email': 'june@example.test',
+                                            'password': 'secret-pw', 'household': f"new-{people['bob']}"})
+    # bob is already in alice's household, so he can't own a new one
+    assert scalar(db, "SELECT COUNT(*) FROM users WHERE username = 'june'") == 0
+
+
+def test_admin_adds_anyone_without_an_invite_and_starts_households_of_two(client, db, people):
+    login(client, 'alice')
+    dave, erin = add_user(db, 'dave'), add_user(db, 'erin')
+    home = household_of(db, people['alice'])
+    # Into an existing household; dave isn't anyone's friend
+    client.post('/admin/add_library_member', data={'user_id': dave, 'household': f'lib-{home}'})
+    assert household_of(db, dave) == home
+    # A new household: carol owns it, erin joins
+    client.post('/admin/add_library_member', data={'user_id': erin, 'household': f"new-{people['carol']}"})
+    assert household_of(db, erin) == household_of(db, people['carol']) != home
+    assert role(db, people['carol']) == 'owner' and role(db, erin) == 'member'
+
+
+def test_admin_household_refusals(client, db, people):
+    login(client, 'alice')
+    dave = add_user(db, 'dave')
+    # with yourself, someone already housed, a household that doesn't exist, or nothing chosen
+    for choice in (f'new-{dave}', f"new-{people['bob']}", 'lib-999', '', 'lib-x', 'other-3'):
+        client.post('/admin/add_library_member', data={'user_id': dave, 'household': choice})
+        assert household_of(db, dave) is None, choice
+    # Already in one
+    client.post('/admin/add_library_member', data={'user_id': people['bob'], 'household': f"new-{dave}"})
+    assert household_of(db, dave) is None
+
+
+def test_admin_household_posts_go_back_to_the_tab_they_came_from(client, db, people):
+    login(client, 'alice')
+    r = client.post('/admin/remove_library_member', data={'user_id': people['bob'],
+                                                         'next': '/user/settings#users'})
+    assert r.headers['Location'].endswith('/user/settings#users')
+    assert household_of(db, people['bob']) is None
+
+
+def test_admin_users_tab_links_profiles_and_names_households(client, db, people):
+    login(client, 'alice')
+    html = client.get('/user/settings').get_data(as_text=True)
+    assert 'href="/user/carol" class="flex items-center group" data-profile-link' in html
+    assert 'data-household="alice&#39;s household"' in html          # bob's Edit button
+    assert 'data-new-user' in html and 'id="create-user-form"' in html
+    # the Households tab: one add form for alice's household, and the start form
+    # needs two people free (carol and alice's... only carol is): absent
+    assert 'name="household" value="lib-' in html
+    assert 'data-new-household' not in html
+    add_user(db, 'dave')
+    assert 'data-new-household' in client.get('/user/settings').get_data(as_text=True)

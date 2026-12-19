@@ -49,11 +49,20 @@ Updated 2026-12-19.
 
 ## Next up
 
-- **UI notes from use:** the list in the vault,
-  `tech-docs/projects/libaraxia/STATUS-todo.md` (household
-  buttons, friend request notification wrapping, desktop layouts that
-  could use the width, a Shelf-style login page, a test that finds
-  overflowing elements).
+- **UI notes from use** (the vault's `tech-docs/projects/libaraxia/STATUS-todo.md`),
+  on branch `ui-notes`, committed, approved by Phil; merge into `main` when he says:
+  - The friend request row wraps like the household invite's; Edit and
+    Lend side by side from `sm` up; the Shelf cabinet wide enough for its
+    sort row; long one-word titles fit; Admin's drawer labels and
+    Maintenance rows fit a phone.
+  - Admin, Users: New user in the table's heading row and Edit open one
+    dialog; names open profiles; a Household section in Edit and in New
+    user. Households tab: named by owner, Add someone, Start a new
+    household (two people; `households.admin_add`).
+  - Signed-out pages are in Shelf; sign-in is a small catalog cabinet.
+  - The item page in two columns from `xl`: heading and the item's card
+    left, your info and household reviews right (option A).
+  - The overflow test, `pytest -m browser` (opt-in).
 - Then ROADMAP Phase 16 in order: **16.0h** code review (Phil runs
   `/code-review ultra`), **16.1** README and screenshots from an
   anonymised DB copy, the rest of **16.2** (hosting and the first deploy

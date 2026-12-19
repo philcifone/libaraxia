@@ -5,6 +5,7 @@ import bcrypt
 import os
 from datetime import datetime
 from utils.database import get_db
+from utils.landing import back
 from utils import households
 from utils.book_utils import missing_cover_sql
 from models import admin_required, username_error
@@ -26,8 +27,8 @@ def settings():
 
 
 def settings_context(conn):
-    """What the Admin tab shows: every user with counts, site stats, and
-    the households (library groups)."""
+    """What the Admin tab shows: every user with counts and their household,
+    site stats, and the households."""
     # Get all users with their stats
     users = conn.execute("""
         SELECT
@@ -55,32 +56,15 @@ def settings_context(conn):
         'unowned_books': conn.execute('SELECT COUNT(*) FROM books WHERE added_by IS NULL').fetchone()[0],
     }
 
-    # Get library membership info
-    library_members = conn.execute("""
-        SELECT
-            lm.id,
-            lm.library_id,
-            lm.user_id,
-            lm.role,
-            lm.added_at,
-            u.username,
-            u.avatar_url,
-            adder.username as added_by_username
-        FROM library_members lm
-        JOIN users u ON lm.user_id = u.id
-        LEFT JOIN users adder ON lm.added_by = adder.id
-        ORDER BY lm.library_id, lm.added_at
-    """).fetchall()
+    # Households, named by their owner ("phil's household"); each user's
+    # own one for the Edit dialog and the household selects
+    all_households = households.all_households(conn)
+    user_household = {m['user_id']: h for h in all_households for m in h['members']}
+    users = [dict(u, household=user_household.get(u['id'])) for u in users]
+    # Who could start a new household with someone: everyone in none yet
+    unhoused = [u for u in users if not u['household']]
 
-    # Group members by library_id
-    libraries = {}
-    for member in library_members:
-        lib_id = member['library_id']
-        if lib_id not in libraries:
-            libraries[lib_id] = []
-        libraries[lib_id].append(dict(member))
-
-    return {'users': users, 'stats': stats, 'libraries': libraries}
+    return {'users': users, 'stats': stats, 'households': all_households, 'unhoused': unhoused}
 
 
 @admin_blueprint.route("/create_user", methods=["POST"])
@@ -121,13 +105,25 @@ def create_user():
 
         # Create new user
         hashed_password = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
-        conn.execute("""
+        new_id = conn.execute("""
             INSERT INTO users (username, email, password, is_active, is_admin)
             VALUES (?, ?, ?, 1, ?)
-        """, (username, email, hashed_password.decode('utf-8'), 1 if is_admin else 0))
+        """, (username, email, hashed_password.decode('utf-8'), 1 if is_admin else 0)).lastrowid
+
+        # Optionally straight into a household (a child's account: Phil, 2026-12-19)
+        library_id, owner_id = households.parse_choice(request.form.get('household'))
+        joined = ''
+        if library_id or owner_id:
+            try:
+                households.admin_add(conn, new_id, current_user.id, library_id, owner_id)
+                joined = ' and added to ' + household_name(conn, new_id)
+            except households.HouseholdError as e:
+                conn.rollback()
+                flash(str(e), "error")
+                return redirect(url_for('user.settings', _anchor='users'))
 
         conn.commit()
-        flash(f"User '{username}' created successfully", "success")
+        flash(f"User '{username}' created{joined}", "success")
         current_app.logger.info(f"Admin {current_user.username} created user: {username}")
 
     except Exception as e:
@@ -650,102 +646,81 @@ def clear_placeholder_covers():
 # posts to covers.start with scope=all (blueprints/covers.py).
 
 
+def household_name(conn, user_id):
+    """ "phil's household" for the household user_id is in, for messages."""
+    owner = conn.execute('''
+        SELECT u.username FROM library_members me
+        JOIN library_members o ON o.library_id = me.library_id AND o.role = 'owner'
+        JOIN users u ON u.id = o.user_id
+        WHERE me.user_id = ?
+    ''', (user_id,)).fetchone()
+    return f"{owner['username']}'s household" if owner else 'a household'
+
+
 @admin_blueprint.route("/add_library_member", methods=["POST"])
 @login_required
 @admin_required
 def add_library_member():
-    """Add a user to a library (household)"""
+    """Put a user into a household: `household` is "lib-<id>" (an existing
+    one) or "new-<user id>" (a new one owned by that user; utils/households
+    admin_add). From the Users tab's Edit dialog and the Households tab;
+    goes back to whichever (`next`)."""
+    landing = url_for('user.settings', _anchor='households')
     user_id = request.form.get('user_id', type=int)
-    library_id = request.form.get('library_id', type=int)
-
-    if not user_id:
-        flash("User ID is required", "error")
-        return redirect(url_for('user.settings', _anchor='households'))
+    library_id, owner_id = households.parse_choice(request.form.get('household'))
+    if not user_id or not (library_id or owner_id):
+        flash("Choose a user and a household", "error")
+        return back(landing)
 
     conn = get_db()
+    user = conn.execute('SELECT username FROM users WHERE id = ?', (user_id,)).fetchone()
+    if not user:
+        flash("User not found", "error")
+        return back(landing)
     try:
-        # Check if user exists
-        user = conn.execute('SELECT username FROM users WHERE id = ?', (user_id,)).fetchone()
-        if not user:
-            flash("User not found", "error")
-            return redirect(url_for('user.settings', _anchor='households'))
-
-        # Check if user is already in a library
-        existing = conn.execute(
-            'SELECT library_id FROM library_members WHERE user_id = ?', (user_id,)
-        ).fetchone()
-
-        if existing:
-            flash(f"User '{user['username']}' is already in a library group", "warning")
-            return redirect(url_for('user.settings', _anchor='households'))
-
-        # If no library_id provided, create a new library, with this user as
-        # its owner (every household has one; see utils/households.py)
-        role = 'member'
-        if not library_id:
-            # Find the next available library_id
-            max_lib = conn.execute('SELECT MAX(library_id) as max_id FROM library_members').fetchone()
-            library_id = (max_lib['max_id'] or 0) + 1
-            role = 'owner'
-
-        # Add user to library
-        conn.execute("""
-            INSERT INTO library_members (library_id, user_id, role, added_by)
-            VALUES (?, ?, ?, ?)
-        """, (library_id, user_id, role, current_user.id))
-        # Any invites they had are moot now that they're in a household
-        conn.execute('DELETE FROM household_invites WHERE invitee_id = ?', (user_id,))
-
+        households.admin_add(conn, user_id, current_user.id, library_id, owner_id)
         conn.commit()
-        flash(f"User '{user['username']}' added to library group {library_id}", "success")
-        current_app.logger.info(
-            f"Admin {current_user.username} added user {user['username']} to library {library_id}"
-        )
-
-    except Exception as e:
-        current_app.logger.error(f"Error adding library member: {str(e)}")
-        flash("Error adding user to library", "error")
-
-    return redirect(url_for('user.settings', _anchor='households'))
+        flash(f"{user['username']} added to {household_name(conn, user_id)}", "success")
+        current_app.logger.info(f"Admin {current_user.username} added {user['username']} to a household")
+    except households.HouseholdError as e:
+        conn.rollback()
+        flash(str(e), "error")
+    return back(landing)
 
 
 @admin_blueprint.route("/remove_library_member", methods=["POST"])
 @login_required
 @admin_required
 def remove_library_member():
-    """Remove a user from their library (household)"""
+    """Take a user out of their household (hands ownership on, or dissolves
+    a household left with one person; households.leave)."""
+    landing = url_for('user.settings', _anchor='households')
     user_id = request.form.get('user_id', type=int)
-
     if not user_id:
         flash("User ID is required", "error")
-        return redirect(url_for('user.settings', _anchor='households'))
+        return back(landing)
 
     conn = get_db()
     try:
-        # Get user info
-        user = conn.execute(
-            'SELECT username FROM users WHERE id = ?', (user_id,)
-        ).fetchone()
-
+        user = conn.execute('SELECT username FROM users WHERE id = ?', (user_id,)).fetchone()
         if not user:
             flash("User not found", "error")
-            return redirect(url_for('user.settings', _anchor='households'))
-
-        # Remove from library (hands ownership on / dissolves a household of one)
+            return back(landing)
+        name = household_name(conn, user_id)
         if households.leave(conn, user_id):
             conn.commit()
-            flash(f"User '{user['username']}' removed from library group", "success")
+            flash(f"{user['username']} removed from {name}", "success")
             current_app.logger.info(
-                f"Admin {current_user.username} removed user {user['username']} from library"
+                f"Admin {current_user.username} removed user {user['username']} from their household"
             )
         else:
-            flash(f"User '{user['username']}' was not in any library group", "info")
+            flash(f"{user['username']} was not in a household", "info")
 
     except Exception as e:
-        current_app.logger.error(f"Error removing library member: {str(e)}")
-        flash("Error removing user from library", "error")
+        current_app.logger.error(f"Error removing household member: {str(e)}")
+        flash("Error removing user from the household", "error")
 
-    return redirect(url_for('user.settings', _anchor='households'))
+    return back(landing)
 
 
 

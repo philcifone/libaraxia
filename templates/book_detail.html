@@ -20,13 +20,20 @@
         {{ crumbs([(m.section, url_for(m.home))], book['title'], grid=m.type) }}
         {% endif %}
 
+        {# From xl (1280px) up, two columns (Phil, 2026-12-19, option A): the
+           heading and the item's card on the left, your info and the
+           household's reviews on the right, from the top. One column below
+           that, and on a wishlist entry, which has no info of yours. #}
+        {% set two_columns = not in_wishlist %}
+        <div class="{{ 'xl:grid xl:grid-cols-2 xl:gap-8 xl:items-start' if two_columns }}" data-item-columns>
+        <div class="min-w-0" data-item-main>
         <!-- Item heading: the cover beside the title and creator (_item_heading.html), as on Rate & review -->
         {% set shown_format = book|item_format %}
         {{ item_heading(book, m, zoom=true, more_photos=extra_photos,
                         gallery_start=1 if extra_photos and photo_slides[0].label == 'Cover' else 0) }}
 
         <!-- Main Book Content Section -->
-        <div class="bg-secondary rounded-xl p-4 md:p-8 mb-8 card">
+        <div class="bg-secondary rounded-xl p-4 md:p-8 mb-8 {{ 'xl:mb-0' if two_columns }} card">
 
             {# The facts (in Shelf the catalog card instead), then the rest, one
                column: the cover is in the heading now (Phil, 2026-11-19) #}
@@ -221,8 +228,12 @@
                          unshelved or removed item beside the note that says
                          so; marking it unshelved or removing it is in Edit's
                          tools (Phil, 2026-11-20). -->
+                    {# Edit and Lend share a row from sm up (stacked on a phone); the
+                       lend form itself stays in #loans below #}
+                    {% if can_manage or can_lend_now %}
+                    <div class="flex flex-col sm:flex-row gap-4" data-item-actions>
                     {% if can_manage %}
-                    <div class="grid gap-4 {{ 'grid-cols-2' if not book['owned'] or book['removed_at'] }}">
+                    <div class="flex-1 grid gap-4 {{ 'grid-cols-2' if not book['owned'] or book['removed_at'] }}">
                         <a href="{{ item_url(book, 'edit') }}"
                            class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-3 bg-accent text-on-accent text-sm rounded-lg hover:bg-accent-hover btn">
                             <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
@@ -248,6 +259,18 @@
                             </button>
                         </form>
                         {% endif %}
+                    </div>
+                    {% endif %}
+                    {% if can_lend_now %}
+                    {# In its own flex-1 div: a flex-1 button would count its
+                       padding on top of its half and come out wider than Edit #}
+                    <div class="flex-1 flex">
+                        <button type="button" data-click="toggleHidden" data-target="lend-panel"
+                                class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-content-primary text-sm rounded-lg hover:bg-primary-hover btn btn-outline">
+                            Lend this {{ m.noun }}
+                        </button>
+                    </div>
+                    {% endif %}
                     </div>
 
                     {# No pointer to Edit -> tools here (Phil, 2026-11-15: where they
@@ -290,10 +313,6 @@
                             </button>
                         </form>
                         {% elif can_lend_now %}
-                        <button type="button" data-click="toggleHidden" data-target="lend-panel"
-                                class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-content-primary text-sm rounded-lg hover:bg-primary-hover btn btn-outline">
-                            Lend this {{ m.noun }}
-                        </button>
                         <form id="lend-panel" action="{{ url_for('loans.lend', book_id=book['id']) }}" method="POST"
                               class="lend-form hidden p-4 bg-primary border border-card rounded-lg space-y-3">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -369,6 +388,9 @@
             </div>
         </div>
 
+        </div>{# data-item-main #}
+
+        <div class="min-w-0 space-y-8" data-item-side>
         {# Your reading info (16.0, Phil 2026-11-13: less scrolling, status
            and collections condensed): one card as wide as the details
            above. Status and collections are chips that save on a tap; the
@@ -387,7 +409,7 @@
            its last word. The printing is decoration (aria-hidden); the
            ledger and the pencil are hidden in the other styles, where the
            history list and the Edit review button are the same things. #}
-        <section id="your-info" class="library-card book-card scroll-mt-20 bg-secondary rounded-xl p-4 md:p-8 mb-8 card" aria-labelledby="your-info-heading">
+        <section id="your-info" class="library-card book-card scroll-mt-20 bg-secondary rounded-xl p-4 md:p-8 card" aria-labelledby="your-info-heading">
             <div class="page-furniture" aria-hidden="true">
                 <span class="running-head">Libaraxia</span>
             </div>
@@ -395,7 +417,7 @@
                 {{ current_user.username.capitalize() }}'s {{ m.info_heading }}
             </h2>
 
-            <div class="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div class="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:grid-cols-1">
                 <div class="space-y-6 min-w-0">
                     <!-- Status: one tap sets it (the pressed chip is the current one) -->
                     <form action="{{ url_for('collections.add_to_status_collection') }}" method="post" data-item-status>
@@ -688,7 +710,7 @@
             {# One card per review, written text shown in full up to a few
                lines, then "Read more" (common.js). No inner scroll box: a
                scroll area inside the page traps the thumb on phones. #}
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-1 gap-4">
                 {% for review in household_reviews %}
                 <article class="bg-primary rounded-lg p-4 card">
                     <header class="flex items-center gap-3">
@@ -724,6 +746,8 @@
             </div>
         </section>
         {% endif %}
+        </div>{# data-item-side #}
+        </div>{# data-item-columns #}
 
         {# The cover, bigger (Phil, 2026-11-13): over the dimmed page, not
            filling it. The whole dialog is one close button (a method=dialog
