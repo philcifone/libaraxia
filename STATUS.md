@@ -14,21 +14,15 @@ Updated 2026-12-19.
 
 ## Live on prod
 
-- **`main` = `d297fa1`** (pushed 2026-11-26), same as GitHub. Everything
-  through Phase 16.0g, the Cyberpunk style, the home-screen app (manifest,
-  icon, launch splash), bare discs, and VOCAB.md.
-
-## Merged, not pushed
-
-- **Local `main`**, 10 commits ahead of GitHub (`showcase-site`,
-  `ui-notes` and `wallet-card`, merged 2026-12-19; checked for secrets, none). Prod
-  pulls from GitHub, so none of it is live until Phil pushes. Prod never
-  builds or serves `site/`.
-  - The showcase site for libaraxia.com in `site/` (Astro): the Library
-    Catalog heading and cabinet, the bookcase of samples, item pages with
-    the 3D view, the appearance box under the top bar, the Docs drawer
-    (catalog cards, guide pages, changelog cards), a 404 page and a
-    social card. Spec: [docs/SHOWCASE-SPEC.md](docs/SHOWCASE-SPEC.md).
+- **`main` = GitHub** (pushed 2026-12-19, CI green). Everything through
+  Phase 16.0g, the Cyberpunk style, the home-screen app, bare discs and
+  VOCAB.md, plus:
+  - The showcase site for libaraxia.com in `site/` (Astro; prod never
+    builds or serves it): the Library Catalog heading and cabinet, the
+    bookcase of samples, item pages with the 3D view, the appearance box,
+    the Docs drawer, a 404 page and a social card. Spec:
+    [docs/SHOWCASE-SPEC.md](docs/SHOWCASE-SPEC.md). Dev server:
+    `cd site && npx astro dev --background`, http://192.168.1.239:4327.
   - The user guide, [docs/guide/](docs/guide/), and [CHANGELOG.md](CHANGELOG.md).
   - `deploy.sh`: a push that only touches `site/` fast-forwards prod with
     no restart (`tests/test_deploy.py`).
@@ -39,8 +33,8 @@ Updated 2026-12-19.
     two columns; the opt-in overflow test, `pytest -m browser`.
   - The library card: the profile's top card is a wallet card that turns
     over (`_wallet_card.html`), laminated in Shelf.
-  - Site dev server: `cd site && npx astro dev --background`,
-    http://192.168.1.239:4327.
+- Branches: only `main`, locally and on GitHub (old ones deleted
+  2026-12-19).
 
 ## Waiting on Phil
 
@@ -48,8 +42,6 @@ Updated 2026-12-19.
   `site/public/items/<slug>/` (`front`, `back`, `spine`...; see
   `site/README.md`, "Changing the items").
 - **Story:** the text for the Story drawer, in your own words.
-- **Push `main`** when ready. That push deploys prod once, because
-  `deploy.sh` itself changed; site-only pushes after that skip the restart.
 - **The spec's open questions** (docs/SHOWCASE-SPEC.md section 10): the
   Notes drawer, where to link GitHub, which server hosts libaraxia.com,
   the card wording.
