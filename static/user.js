@@ -306,9 +306,8 @@ async function uploadAvatar(event) {
                 newImg.id = 'avatar-image';
                 newImg.src = data.avatar_url;
                 newImg.alt = event.target.dataset.username;
-                newImg.className = 'w-full h-full avatar object-cover';
-                newImg.style.width = '64px';
-                newImg.style.height = '64px';
+                newImg.className = avatarPlaceholder.classList.contains('wallet-photo')
+                    ? 'wallet-photo' : 'w-full h-full avatar object-cover';
                 avatarPlaceholder.replaceWith(newImg);
             }
 
@@ -455,7 +454,38 @@ async function bulkHistoryUndo(button) {
     }
 }
 
+// The profile's library card (_wallet_card.html): it turns over. Once this
+// runs the card is .is-ready (the faces share one place, styles.css "The
+// library card"); the side facing away is inert, so Tab and screen readers
+// skip it. Without this script the back just sits under the front.
+function setUpWallet(wallet) {
+    const front = wallet.querySelector('[data-wallet-front]');
+    const back = wallet.querySelector('[data-wallet-back]');
+    if (!back) return;                       // a stranger's card has no back
+    wallet.classList.add('is-ready');
+    back.inert = true;
+    // The back repeats the bio only if the front had to cut it short
+    const bio = front.querySelector('[data-wallet-bio]');
+    const full = back.querySelector('[data-wallet-fullbio]');
+    if (full && bio && bio.scrollHeight <= bio.clientHeight + 1) full.hidden = true;
+}
+
+function turnCard(button) {
+    const wallet = button.closest('[data-wallet]');
+    if (!wallet.classList.contains('is-ready')) return;
+    const turned = wallet.classList.toggle('is-turned');
+    const front = wallet.querySelector('[data-wallet-front]');
+    const back = wallet.querySelector('[data-wallet-back]');
+    front.inert = turned;
+    back.inert = !turned;
+    // Keep the keyboard on the card: focus the other side's (Over)
+    (turned ? back : front).querySelector('[data-click="turnCard"]')?.focus({ preventScroll: true });
+}
+
+document.querySelectorAll('[data-wallet]').forEach(setUpWallet);
+
 registerActions({
+    turnCard,
     bulkHistoryUndo,
     statsView: button => {
         const section = button.closest('[data-stats]');

@@ -4,7 +4,7 @@ What changed in Libaraxia, newest first: what you can do, not how it was built. 
 
 ## 2026
 
-- **2026-12-19** Admins can put a friend of a household's owner straight into it, or start one for two friends; New user and Edit open as a dialog, and each name opens its profile. Sign in, Create account and Resend verification are each a small catalog cabinet. On a wide screen an item's page shows its card and your info side by side, Rate & review puts your reading history beside the form, and a friend's profile puts them and their friends beside their shelves.
+- **2026-12-19** Admins can put a friend of a household's owner straight into it, or start one for two friends; New user and Edit open as a dialog, and each name opens its profile. Sign in, Create account and Resend verification are each a small catalog cabinet. On a wide screen an item's page shows its card and your info side by side, Rate & review puts your reading history beside the form, and a friend's profile puts them and their friends beside their shelves. Your profile's top card is a library card you can turn over: photo, bio and numbers on the front, the full count and the buttons on the back.
 - **2026-11-26** Bare discs: a CD or DVD with no case shows as a disc, and turns in 3D as one.
 - **2026-11-22** Add Libaraxia to a phone's home screen, with its own icon and a launch screen.
 - **2026-11-20** Merge two records of the same item into one, with a choice wherever they differ, and undo.

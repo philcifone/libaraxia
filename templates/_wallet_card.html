@@ -1,0 +1,224 @@
+{# The profile's library card (Phil, 2026-12-19): the wallet card a borrower
+   carried, with the avatar as its ID photo. In Shelf it's card stock in a
+   clear laminate pouch (styles.css "The library card"); in other styles a
+   plain card of the same shape.
+
+   Front: the number (the user id), the photo, "<name> is entitled to check
+   out books from Libaraxia", the bio (3 lines, then "..."), and for a friend
+   or yourself three numbers and (Over). Back (friends and yourself): the
+   whole bio, the full count, and the actions: a friend's buttons (Remove
+   from library, Unfriend, a household invite), or on your own card the
+   reading goal. The card turns over (user.js turnCard); without JS the back
+   just follows the front.
+
+   A stranger's card has no back: their only actions (Add friend, Accept,
+   Cancel) take the numbers' place on the front, since a stranger sees no
+   numbers.
+
+   Expects user.html's context: user, card, goals, friends, common_books,
+   is_own_profile, are_friends, friendship_status, friend_request_id,
+   household, in_shared_library. #}
+{% from '_reading_goal.html' import goal_form %}
+
+{% set name = user['username'] %}
+{% set pencil_svg %}<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>{% endset %}
+
+{# Friend and household actions, one row of equal buttons. Each says
+   exactly what it does and its confirm names the consequence (16.0);
+   removals are outline buttons, red only on hover. #}
+{% macro actions() -%}
+{% set removal = 'wallet-btn text-content-secondary hover:text-red-500 hover:border-red-500 btn btn-outline' %}
+{% set plain = 'wallet-btn text-content-secondary btn btn-outline' %}
+{% set go = 'wallet-btn bg-accent hover:bg-accent-hover text-on-accent btn' %}
+<div class="wallet-actions" data-profile-actions>
+    {# Household (utils/households.py): shown to household members whether or not they're friends #}
+    {% if in_shared_library %}
+        {% if household.i_am_owner %}
+        <form method="POST" action="{{ url_for('user.household_remove', user_id=user['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ removal }}" data-action="household-remove"
+                    data-confirm="{{ 'Remove ' ~ name ~ ' from your household? You stop sharing a library; ' ~ name ~ "'s books stay theirs and yours stay yours." }}">Remove from library</button>
+        </form>
+        {% else %}
+        <form method="POST" action="{{ url_for('user.household_remove', user_id=current_user.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ removal }}" data-action="household-leave"
+                    data-confirm="Leave the household? You stop sharing a library with its members. Your books stay yours.">Leave household</button>
+        </form>
+        {% endif %}
+    {% elif household.received %}
+        <p class="wallet-actions-note">{{ name }} invited you to share a library:</p>
+        <form method="POST" action="{{ url_for('user.household_accept', invite_id=household.received['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ go }}">Join their household</button>
+        </form>
+        <form method="POST" action="{{ url_for('user.household_decline', invite_id=household.received['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ plain }}">Decline</button>
+        </form>
+    {% elif household.sent %}
+        <p class="wallet-actions-note">Household invite sent</p>
+        <form method="POST" action="{{ url_for('user.household_decline', invite_id=household.sent['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="cancel" value="1">
+            <button type="submit" class="{{ plain }}">Cancel invite</button>
+        </form>
+    {% elif friendship_status == 'friends' and household.can_invite and not household.they_are_in_one %}
+        <form method="POST" action="{{ url_for('user.household_invite', user_id=user['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ go }}">Invite to household</button>
+        </form>
+    {% endif %}
+
+    {# Friendship #}
+    {% if friendship_status == 'friends' %}
+        <form method="POST" action="{{ url_for('friends.remove_friend', friend_id=user['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ removal }}" data-action="unfriend"
+                    data-confirm="{{ 'Unfriend ' ~ name ~ "? You stop seeing each other's profiles, reviews and feed. " ~ ('You stay in the same household. ' if in_shared_library else '') ~ "Nobody's books are touched." }}">Unfriend</button>
+        </form>
+    {% elif friendship_status == 'request_sent' %}
+        <p class="wallet-actions-note">Friend request sent</p>
+    {% elif friendship_status == 'request_received' %}
+        <form method="POST" action="{{ url_for('friends.accept_request', request_id=friend_request_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ go }}">Accept friend request</button>
+        </form>
+        <form method="POST" action="{{ url_for('friends.decline_request', request_id=friend_request_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ plain }}">Decline</button>
+        </form>
+    {% else %}
+        <form method="POST" action="{{ url_for('friends.send_request', username=name) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="{{ go }}">Add friend</button>
+        </form>
+    {% endif %}
+</div>
+{%- endmacro %}
+
+{# The turn-over button, on both sides. `waiting`: a household invite for
+   you sits on the back, so the front says so. #}
+{% macro over(side, waiting=false) -%}
+<button type="button" class="wallet-over" data-click="turnCard"
+        aria-label="{{ 'Turn the card over' if side == 'front' else 'Turn back to the front' }}">
+    {%- if waiting %}<span class="wallet-waiting">Invite waiting ·</span> {% endif %}(Over) <svg class="wallet-over-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+</button>
+{%- endmacro %}
+
+{% set has_back = are_friends %}
+<section class="wallet" data-wallet aria-label="{{ name }}'s library card">
+  <div class="wallet-turn">
+
+    {# ---------------- Front ---------------- #}
+    <div class="wallet-face wallet-front" data-wallet-front>
+      <div class="wallet-paper bg-secondary rounded-xl card">
+        <p class="wallet-no">No. <b>{{ card.number }}</b></p>
+
+        <div class="wallet-id">
+          {# The ID photo; on your own card a label over it uploads a new one #}
+          <div class="wallet-photo-box{{ ' group' if is_own_profile }}">
+            {% if user['avatar_url']|upload_exists %}
+              <img {% if is_own_profile %}id="avatar-image" {% endif %}src="{{ url_for('static', filename=user['avatar_url']) }}"
+                   alt="{{ name }}" class="wallet-photo">
+            {% else %}
+              <div {% if is_own_profile %}id="avatar-placeholder" {% endif %}class="wallet-photo wallet-photo-blank bg-accent text-on-accent">{{ name[0].upper() }}</div>
+            {% endif %}
+            {% if is_own_profile %}
+            <label for="avatar-input" class="wallet-photo-edit reveal" title="Change profile picture">{{ pencil_svg }}<span class="sr-only">Change profile picture</span></label>
+            <input type="file" id="avatar-input" data-shrink="1200" accept="image/png,image/jpeg,image/jpg,image/gif,image/webp,image/avif" class="hidden" data-change="uploadAvatar" data-username="{{ name }}">
+            {% endif %}
+          </div>
+          <div class="min-w-0">
+            <h1 class="wallet-name font-display text-content-primary">{{ name.capitalize() }}</h1>
+            <p class="wallet-entitled">is entitled to check out books from</p>
+            <p class="wallet-lib">Libaraxia</p>
+            {% if is_own_profile %}<span id="avatar-upload-status" class="hidden text-xs text-accent">Uploading...</span>{% endif %}
+          </div>
+        </div>
+
+        {# The bio: three lines, then "...", the whole of it on the back #}
+        {% if is_own_profile %}
+        <div class="wallet-bio-row">
+          <div id="bio-display-container" class="min-w-0">
+            <p id="bio-display" class="wallet-bio" data-wallet-bio>{{ user['bio'] if user['bio'] else 'Add a bio to tell others about yourself...' }}</p>
+          </div>
+          <button id="bio-edit-btn" class="wallet-pencil" data-click="editBio" title="Edit bio">{{ pencil_svg }}<span class="sr-only">Edit bio</span></button>
+        </div>
+        <div id="bio-edit-container" class="hidden mt-2">
+          <textarea id="bio-input" aria-label="Bio" class="w-full px-2 py-1 bg-primary border border-accent rounded text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-accent" rows="3" maxlength="500" placeholder="Tell others about yourself...">{{ user['bio'] if user['bio'] else '' }}</textarea>
+          <div class="flex items-center justify-between mt-1">
+            <span id="bio-char-count" class="text-xs text-content-secondary">0 / 500</span>
+            <div class="flex gap-2">
+              <button id="bio-save-btn" class="px-3 py-1 text-sm bg-accent hover:bg-accent-hover text-on-accent rounded btn" data-click="saveBio">Save</button>
+              <button id="bio-cancel-btn" class="px-3 py-1 text-sm bg-primary hover:bg-primary-hover text-content-primary rounded btn btn-outline" data-click="cancelBioEdit">Cancel</button>
+            </div>
+          </div>
+        </div>
+        {% elif user['bio'] %}
+        <p class="wallet-bio" data-wallet-bio>{{ user['bio'] }}</p>
+        {% endif %}
+
+        {% if has_back %}
+        {# Three numbers along the foot. Read this year is the goal's count (books) #}
+        <div class="wallet-strip" data-wallet-stats>
+          <dl class="wallet-stats">
+            <div><dt>On shelf</dt><dd>{{ card.on_shelf }}</dd></div>
+            {% if goals %}
+            <div><dt>Read {{ goals.year }}</dt><dd>{{ goals.done }}{% if goals.goal %}/{{ goals.goal }}{% endif %}</dd></div>
+            {% endif %}
+            {% if is_own_profile %}
+            <div><dt>Read, all</dt><dd>{{ card.done }}</dd></div>
+            {% else %}
+            <div><dt>In common</dt><dd>{{ common_books or 0 }}</dd></div>
+            {% endif %}
+          </dl>
+          {{ over('front', waiting=household is not none and household.received is not none) }}
+        </div>
+        {% else %}
+        {# A stranger: what you can do, where the numbers would be #}
+        <div class="wallet-strip">{{ actions() }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# ---------------- Back ---------------- #}
+    {% if has_back %}
+    <div class="wallet-face wallet-back" data-wallet-back>
+      <div class="wallet-paper bg-secondary rounded-xl card">
+        <p class="wallet-back-title">Record of borrower</p>
+        {# The whole bio, when the front had to cut it (user.js hides it otherwise) #}
+        {% if user['bio'] %}<p class="wallet-bio-full" data-wallet-fullbio>{{ user['bio'] }}</p>{% endif %}
+        <dl class="wallet-record">
+          {% for label, n in card.by_type %}<div><dt>{{ label }}</dt><dd>{{ n }}</dd></div>{% endfor %}
+          <div><dt>Read, all time</dt><dd>{{ card.done }}</dd></div>
+          <div><dt>Reviews</dt><dd>{{ card.reviews }}</dd></div>
+          <div><dt>Friends</dt><dd>{{ card.friends }}</dd></div>
+          {% if card.friends_since %}<div><dt>Friends since</dt><dd>{{ card.friends_since }}</dd></div>{% endif %}
+        </dl>
+        <div class="wallet-foot">
+          {% if is_own_profile %}
+            {# Your reading goal: the number on the front, changed here #}
+            {% if goals %}
+            <details class="goal-edit wallet-goal">
+              <summary>{{ ('Change your ' ~ goals.year ~ ' goal') if goals.goal else ('Set a reading goal for ' ~ goals.year) }} {{ pencil_svg }}</summary>
+              {{ goal_form(goals, 'Save' if goals.goal else 'Set goal') }}
+            </details>
+            {% endif %}
+          {% else %}
+            {{ actions() }}
+          {% endif %}
+          {{ over('back') }}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+
+{% if not are_friends %}
+<p class="wallet-private text-sm text-content-secondary">
+    This profile is private. Send a friend request to see {{ name }}'s reading activity.
+</p>
+{% endif %}

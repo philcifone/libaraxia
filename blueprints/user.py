@@ -139,6 +139,26 @@ def profile(username):
     if are_friends and not is_own_profile:
         common_books = books_in_common(conn, current_user.id, user['id'])
 
+    # The library card (Phil, 2026-12-19; _wallet_card.html): its number,
+    # and for friends and yourself what's on its two sides. On shelf is
+    # their own items, owned and not removed (stats' 'owned': no household,
+    # wishlist or never-owned rows); read this year is the reading goal's
+    # count (books).
+    card = {'number': f"{user['id']:04d}"}
+    if are_friends and everything:
+        card.update(
+            on_shelf=everything['owned'],
+            by_type=[({BOOK: 'Books', VIDEO: 'Movies & TV', RECORD: 'Albums'}[kind], n)
+                     for kind, n in everything['owned_by_type']],
+            done=everything['done'],
+            reviews=everything['reviews'],
+            friends=len(friends),
+        )
+        if not is_own_profile:
+            since = next((f['friends_since'] for f in friends if f['id'] == current_user.id), None)
+            card['friends_since'] = (datetime.strptime(since[:10], '%Y-%m-%d').strftime('%b %Y')
+                                     if since else None)
+
     # Recent reviews, the same list and order as the Reviews section's
     # (utils/reviews.py), which "View all" opens. One row per review: the old
     # query joined every reading session and listed a re-read book twice.
@@ -168,6 +188,7 @@ def profile(username):
         household=household,
         recent_reviews=recent_reviews,
         common_books=common_books,
+        card=card,
     )
 
 @user_blueprint.route('/settings')

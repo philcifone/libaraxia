@@ -76,7 +76,8 @@ def test_set_change_and_clear_this_years_goal(client, db, people):
     client.post('/user/update_reading_goal', data={'reading_goal': '25'})
     assert scalar(db, 'SELECT goal FROM reading_goals WHERE user_id = ? AND year = ?', alice, THIS_YEAR) == 25
     page = client.get('/user/alice').get_data(as_text=True)
-    assert f'{THIS_YEAR} goal:</span>\n            0 of 25 books' in page
+    assert f'<dt>Read {THIS_YEAR}</dt><dd>0/25</dd>' in page              # the library card's front
+    assert f'Change your {THIS_YEAR} goal' in page                         # and its back
     assert f'{THIS_YEAR - 1}</span>' in page and 'goal 12' in page       # last year's is kept
 
     client.post('/user/update_reading_goal', data={'reading_goal': '0'})
@@ -92,11 +93,12 @@ def test_friends_see_the_goal_but_cant_set_it(client, db, people):
     alice = people['alice']
     login(client, 'carol')                         # alice's friend, no goal of her own
     page = client.get('/user/alice').get_data(as_text=True)
-    assert 'reading-goal' not in page              # alice has none: nothing shown
+    assert f'<dt>Read {THIS_YEAR}</dt><dd>0</dd>' in page   # alice has none: just the count
     db.execute('INSERT INTO reading_goals (user_id, year, goal) VALUES (?, ?, 10)', (alice, THIS_YEAR))
     db.commit()
     page = client.get('/user/alice').get_data(as_text=True)
-    assert f'{THIS_YEAR} goal:' in page and 'Change goal' not in page and 'update_reading_goal' not in page
+    assert f'<dt>Read {THIS_YEAR}</dt><dd>0/10</dd>' in page
+    assert 'goal-edit' not in page and 'update_reading_goal' not in page
 
 
 def test_marking_read_offers_today_as_the_finished_date(client, db, people):

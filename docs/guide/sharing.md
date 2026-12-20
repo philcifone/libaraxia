@@ -24,9 +24,9 @@ Friends can like each other's activity, and notifications say when someone sends
 
 A household shares one library: everything any member owns is on the household's shelves, and the heading's switch on **Shelves** shows them together. It's meant for people who share a bookcase.
 
-- **Starting one:** invite a friend from their profile with **Invite to your household**. When they accept, you're a household of two, with you as its owner.
+- **Starting one:** turn a friend's library card over on their profile and choose **Invite to household**. When they accept, you're a household of two, with you as its owner.
 - **Joining:** you accept an invite from the household's owner, who must be your friend.
-- **Leaving:** anyone can leave, at any time, from their profile. If the owner leaves, the longest-standing member takes over.
+- **Leaving:** anyone can leave, at any time, from the back of a member's library card (**Leave household**; the owner sees **Remove from library** instead). If the owner leaves, the longest-standing member takes over.
 - **Set up by an admin:** an admin can skip the invite (a child's account, say), from **Edit** on the person's row in **Settings → Admin → Users** or under **Households** there. The link is the same as an invite's: they join a household whose owner is their friend, or start one with a friend. So a new account joins once it has made friends.
 
 Each member keeps their own statuses, ratings, reviews and collections. Sharing the shelf doesn't share your reading history. Members who aren't also friends see each other's books, but not each other's profiles or feeds.

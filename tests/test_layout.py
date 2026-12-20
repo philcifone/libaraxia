@@ -2213,7 +2213,7 @@ def test_profile_overview_is_two_columns_for_friends_only(client, db, people):
     html = client.get('/user/carol').get_data(as_text=True)       # a friend
     assert 'frame-widens-xl' in html and 'xl:grid-cols-[22rem_minmax(0,1fr)]' in html
     side = html[html.index('data-profile-side'):html.index('data-profile-shelves')]
-    assert 'catalog-card' in side and 'data-profile-friends' in side
+    assert 'data-wallet' in side and 'data-profile-friends' in side
     dave = db.execute("INSERT INTO users (username, email, password, is_active) "
                       "VALUES ('dave', 'dave@example.test', 'x', 1)").lastrowid
     db.commit()

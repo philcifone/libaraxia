@@ -20,8 +20,8 @@ Updated 2026-12-19.
 
 ## Merged, not pushed
 
-- **Local `main`**, 9 commits ahead of GitHub (`showcase-site`
-  and `ui-notes`, merged 2026-12-19; checked for secrets, none). Prod
+- **Local `main`**, 10 commits ahead of GitHub (`showcase-site`,
+  `ui-notes` and `wallet-card`, merged 2026-12-19; checked for secrets, none). Prod
   pulls from GitHub, so none of it is live until Phil pushes. Prod never
   builds or serves `site/`.
   - The showcase site for libaraxia.com in `site/` (Astro): the Library
@@ -37,6 +37,8 @@ Updated 2026-12-19.
     signed-out pages in Shelf, sign in / register / resend as catalog
     cabinets; from `xl` the item page, Rate & review and the profile in
     two columns; the opt-in overflow test, `pytest -m browser`.
+  - The library card: the profile's top card is a wallet card that turns
+    over (`_wallet_card.html`), laminated in Shelf.
   - Site dev server: `cd site && npx astro dev --background`,
     http://192.168.1.239:4327.
 

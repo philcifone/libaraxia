@@ -34,10 +34,10 @@ def test_glance_line_for_friends_only(client, db, people):
     _book(db, people['alice'], 'Dune'); _book(db, people['carol'], 'Dune')
     login(client, 'alice')
     page = client.get('/user/carol').get_data(as_text=True)
-    assert 'data-friend-glance>1 book in common</p>' in page
+    assert '<dt>In common</dt><dd>1</dd>' in page                   # on the library card
     page = client.get('/user/bob').get_data(as_text=True)          # household, not a friend
-    assert 'data-friend-glance' not in page
-    assert 'data-friend-glance' not in client.get('/user/alice').get_data(as_text=True)
+    assert 'In common' not in page and 'data-wallet-stats' not in page
+    assert 'In common' not in client.get('/user/alice').get_data(as_text=True)
 
 
 def test_friends_nav_is_lit_on_someone_elses_profile(client, people):
@@ -63,6 +63,6 @@ def test_profile_actions_say_what_happens(client, db, people):
     assert "You stay in the same household" not in row
     page = client.get('/user/bob').get_data(as_text=True)            # household, alice owns it
     row = page[page.index('data-profile-actions'):]
-    assert '>Remove from your household</button>' in row and "books stay theirs" in row
+    assert '>Remove from library</button>' in row and "books stay theirs" in row
     assert 'data-action="unfriend"' not in row                       # not friends
     assert 'sm:hidden' not in row                                    # no shortened phone label

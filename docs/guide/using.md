@@ -29,7 +29,7 @@ On an item's page, the card at the bottom is yours:
 - **Progress:** while you're reading, type the page you're on and the app works out the percent. Audiobooks imported from Audiobookshelf track themselves. A ring on the cover shows how far along you are.
 - **Rating and review:** stars and as much text as you like. Your reviews, your friends' and the things waiting for one are all on the **Reviews** page.
 
-Your profile adds it up: stats for each type, a yearly goal under your bio, and what's on your shelves at a glance.
+Your profile adds it up. At the top is your library card: your photo, your bio, and how many items are on your shelf and how many you've read this year. Turn it over with **(Over)** for the full count and to set your yearly goal. Under it are stats for each type and what's on your shelves at a glance.
 
 ## Collections and tags
 
